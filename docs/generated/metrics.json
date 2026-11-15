@@ -1,0 +1,108 @@
+{
+  "model": {
+    "actors": 13,
+    "capabilities": 4,
+    "failure_modes": 0,
+    "interfaces": 24,
+    "l1_requirements": 12,
+    "l2_requirements": 48,
+    "phases": 0,
+    "requirements": 60,
+    "risks": 0,
+    "verification_cases": 38
+  },
+  "schema_version": 1,
+  "traceability": {
+    "average_cases_per_requirement": 1.15,
+    "cases_by_level": {
+      "fleet": 1,
+      "subsystem": 13,
+      "system": 20,
+      "unit": 1,
+      "vehicle": 3
+    },
+    "cases_by_method": {
+      "analysis": 7,
+      "bench": 12,
+      "hil": 8,
+      "simulation": 8,
+      "vehicle": 3
+    },
+    "coverage_by_discipline": {
+      "Autonomy": {
+        "covered": 5,
+        "pct": 100.0,
+        "total": 5
+      },
+      "Homologation": {
+        "covered": 4,
+        "pct": 100.0,
+        "total": 4
+      },
+      "Operations": {
+        "covered": 18,
+        "pct": 100.0,
+        "total": 18
+      },
+      "Safety": {
+        "covered": 12,
+        "pct": 100.0,
+        "total": 12
+      },
+      "Vehicle": {
+        "covered": 9,
+        "pct": 100.0,
+        "total": 9
+      }
+    },
+    "coverage_by_method": {
+      "analysis": {
+        "covered": 7,
+        "pct": 100.0,
+        "total": 7
+      },
+      "bench": {
+        "covered": 13,
+        "pct": 100.0,
+        "total": 13
+      },
+      "hil": {
+        "covered": 11,
+        "pct": 100.0,
+        "total": 11
+      },
+      "simulation": {
+        "covered": 12,
+        "pct": 100.0,
+        "total": 12
+      },
+      "vehicle": {
+        "covered": 5,
+        "pct": 100.0,
+        "total": 5
+      }
+    },
+    "coverage_pct": 100.0,
+    "gaps": [],
+    "l1_covered_by_rollup": 12,
+    "l1_requirements": 12,
+    "l2_covered": 48,
+    "l2_requirements": 48,
+    "orphan_case_ids": [],
+    "orphan_cases": 0,
+    "redundantly_verified": 7,
+    "redundantly_verified_ids": [
+      "MRMS-001",
+      "MRMS-010",
+      "MRMS-011",
+      "MRMS-014",
+      "MRMS-017",
+      "MRMS-033",
+      "MRMS-045"
+    ],
+    "total_links": 55,
+    "total_requirements": 60,
+    "unknown_requirement_refs": [],
+    "verification_cases": 38
+  }
+}

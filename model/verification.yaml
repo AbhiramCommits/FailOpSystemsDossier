@@ -1,2 +1,649 @@
-# Verification cases are authored in step 3.
-verification_cases: []
+# Verification cases. Every L2 requirement is covered by at least one case of its
+# own verification method; several requirements carry redundant coverage by a
+# second method. pass_criteria mirror the requirement fit criteria.
+verification_cases:
+  - id: VC-001
+    title: Perception frame integrity on the sensor-injection bench
+    method: bench
+    level: unit
+    environment: Sensor-injection bench B2 with recorded IF-007 replay and CRC fault injector
+    entry_criteria:
+      - IF-007 replay harness calibrated and traceable
+      - CRC and stale-frame injector validated against a known-good frame set
+    procedure: >-
+      Replay 10,000 recorded object lists, inject CRC-32 corruption into half and
+      age the remainder past 150 ms, then observe the MRM-S acceptance decision.
+    pass_criteria: "100% of 10,000 corrupted frames rejected and 100% of frames older than 150 ms discarded."
+    sample_size: "N=10,000 frames"
+    owner_discipline: Autonomy
+    covers: [MRMS-002]
+    evidence_artifact: evidence/bench/VC-001-frame-integrity-report.pdf
+
+  - id: VC-002
+    title: Localization divergence and spurious-MRM simulation campaign
+    method: simulation
+    level: fleet
+    environment: MIL scenario cluster with replay corpus v3 and validated fault injector v2
+    entry_criteria:
+      - Simulation credibility package accepted for the localization model
+      - Fault injector regression suite green
+    procedure: >-
+      Run 1,000 divergence scenarios and a 5,000,000 km fleet simulation; measure
+      detection latency and count MRMs without a validated fault.
+    pass_criteria: "Divergence >= 0.3 m detected within 120 ms in 1,000 runs and false MRM rate <= 1 per 1,000,000 km."
+    sample_size: "1,000 runs + 5,000,000 km"
+    owner_discipline: Safety
+    covers: [MRMS-003, MRMS-007]
+    evidence_artifact: evidence/simulation/VC-002-divergence-campaign.tar.zst
+
+  - id: VC-003
+    title: Deterministic dual-fault arbitration
+    method: bench
+    level: subsystem
+    environment: HIL rack A with dual fault-injection channels on IF-010 and IF-011
+    entry_criteria:
+      - Priority table baselined and reviewed by Safety
+      - Fault injector can hold both faults within 1 ms of each other
+    procedure: >-
+      Enumerate 10,000 randomized dual-fault permutations, record the selected
+      mode and decision latency, and replay the sequence to check determinism.
+    pass_criteria: "10,000 permutations with 0 nondeterministic outcomes and worst-case decision <= 15 ms."
+    sample_size: "N=10,000 permutations"
+    owner_discipline: Safety
+    covers: [MRMS-008]
+    evidence_artifact: evidence/bench/VC-003-arbitration-report.pdf
+
+  - id: VC-004
+    title: MRM trajectory feasibility and stop-location clearance
+    method: simulation
+    level: subsystem
+    environment: SIL trajectory simulator with 2,000 mapped urban scenes
+    entry_criteria:
+      - Vehicle dynamics model correlated to closed-course data
+      - Scene library tagged by lane geometry and curb height
+    procedure: >-
+      Generate a constrained stop for 1,000 scenes and measure generation time and
+      deceleration; evaluate clearance for the full 2,000-scene library.
+    pass_criteria: "Trajectory generated within 100 ms with deceleration <= 3.0 m/s^2 and clearance >= 3.0 m in 95% of scenes."
+    sample_size: "1,000 timing scenes + 2,000 clearance scenes"
+    owner_discipline: Vehicle
+    covers: [MRMS-009, MRMS-012]
+    evidence_artifact: evidence/simulation/VC-004-trajectory-campaign.tar.zst
+
+  - id: VC-005
+    title: Model-in-loop precursor for detection, tracking and stopping
+    method: simulation
+    level: system
+    environment: SIL full-stack simulator with vehicle dynamics and actuator lag models
+    entry_criteria:
+      - Actuator lag model correlated within 10% of bench measurements
+      - Fault injection synchronized to the simulated gPTP clock
+    procedure: >-
+      Inject compute loss in 1,000 runs, then measure detection latency, lateral
+      deviation and stopping distance as a precursor to HIL and vehicle testing.
+    pass_criteria: "Detection <= 60 ms, lateral deviation <= 0.4 m, and standstill within 150 m in the SIL campaign."
+    sample_size: "N=1,000 runs"
+    owner_discipline: Safety
+    covers: [MRMS-001, MRMS-010, MRMS-011]
+    evidence_artifact: evidence/simulation/VC-005-mil-precursor.tar.zst
+
+  - id: VC-006
+    title: Backup power endurance at temperature
+    method: bench
+    level: subsystem
+    environment: Power bench P1 with 48 V battery simulator and climate chamber
+    entry_criteria:
+      - Backup rail capacity measured and matched to the worst-case load profile
+      - MRM-S build under test matches the released binary hash
+    procedure: >-
+      Remove the primary rail while running the MRM workload, hold 25 C, and
+      measure continuous operation until the backup rail reaches cut-off.
+    pass_criteria: "Continuous operation for >= 300 s on the 48 V backup rail at 25 C."
+    sample_size: "N=20 runs"
+    owner_discipline: Safety
+    covers: [MRMS-013]
+    evidence_artifact: evidence/bench/VC-006-backup-endurance-report.pdf
+
+  - id: VC-007
+    title: FMEDA single-point and diagnostic-coverage audit
+    method: analysis
+    level: system
+    environment: FMEDA workstation with architecture model and failure-rate library
+    entry_criteria:
+      - Architecture model frozen at the requirements baseline
+      - Failure-rate library version agreed with the authority
+    procedure: >-
+      Walk every safety mechanism, classify single-point, residual and multiple
+      faults, and compute diagnostic coverage for the 12 mechanisms in scope.
+    pass_criteria: "0 single points across 12 safety mechanisms and >= 99% diagnostic coverage."
+    sample_size: "N=12 safety mechanisms"
+    owner_discipline: Safety
+    covers: [MRMS-015]
+    evidence_artifact: evidence/analysis/VC-007-fmeda-report.pdf
+
+  - id: VC-008
+    title: Compute partition isolation under fault injection
+    method: bench
+    level: subsystem
+    environment: HIL rack C with controllable bus fault and partition power cycling
+    entry_criteria:
+      - Isolation monitor firmware at release candidate
+      - Injection harness can corrupt bus frames without affecting the test host
+    procedure: >-
+      Inject 500 bus and partition faults and measure the time until the failed
+      partition is isolated and no longer observed by the healthy channel.
+    pass_criteria: "Isolation <= 50 ms with no fault propagation in 500 injection trials."
+    sample_size: "N=500 injections"
+    owner_discipline: Safety
+    covers: [MRMS-016]
+    evidence_artifact: evidence/bench/VC-008-isolation-report.pdf
+
+  - id: VC-009
+    title: TeleGuidance notification latency
+    method: simulation
+    level: system
+    environment: SIL campaign with emulated cellular latency and packet loss profiles
+    entry_criteria:
+      - Cellular impairment profiles approved by Operations
+      - Notification endpoint instrumented with monotonic timestamps
+    procedure: >-
+      Trigger 1,000 degraded-mode entries across the approved impairment matrix
+      and measure time from mode entry to notification delivery.
+    pass_criteria: "TeleGuidance notified within 2 s of degraded-mode entry at the 99th percentile."
+    sample_size: "N=1,000 events"
+    owner_discipline: Operations
+    covers: [MRMS-017]
+    evidence_artifact: evidence/simulation/VC-009-notification-latency.tar.zst
+
+  - id: VC-010
+    title: Notification content completeness
+    method: simulation
+    level: subsystem
+    environment: SIL notification harness with schema validator
+    entry_criteria:
+      - Notification schema frozen and versioned
+      - Schema validator rejects missing required fields
+    procedure: >-
+      Emit 500 degraded-mode notifications and validate each against the required
+      field set, including pose, stop plan, rider count and severity.
+    pass_criteria: "100% of 500 notifications contain fault code, pose, stop plan, rider count and severity."
+    sample_size: "N=500 notifications"
+    owner_discipline: Operations
+    covers: [MRMS-019]
+    evidence_artifact: evidence/simulation/VC-010-notification-content.json
+
+  - id: VC-011
+    title: Out-of-envelope operator command rejection
+    method: bench
+    level: subsystem
+    environment: Command-injection bench with authenticated and forged IF-013 traffic
+    entry_criteria:
+      - HMAC key material provisioned for the test tenant only
+      - Envelope limits loaded from the released safety case
+    procedure: >-
+      Send 2,000 commands that exceed speed, lateral, stop-location or
+      authentication limits and verify that none reaches the actuator path.
+    pass_criteria: "100% of 2,000 out-of-envelope commands rejected with 0 accepted."
+    sample_size: "N=2,000 commands"
+    owner_discipline: Operations
+    covers: [MRMS-022]
+    evidence_artifact: evidence/bench/VC-011-command-rejection-report.pdf
+
+  - id: VC-012
+    title: Operator intervention audit-log integrity
+    method: bench
+    level: subsystem
+    environment: Bench replay of a 24 h operator session with synthetic interventions
+    entry_criteria:
+      - Audit log schema frozen
+      - Replay clock synchronized to the evidence logger
+    procedure: >-
+      Replay a 24 h mixed operator session and verify that every action has a
+      timestamp at 100 ms resolution or better with no gaps.
+    pass_criteria: "Intervention log resolution <= 100 ms with 0 gaps in a 24 h replay."
+    sample_size: "24 h replay"
+    owner_discipline: Operations
+    covers: [MRMS-023]
+    evidence_artifact: evidence/bench/VC-012-audit-log-report.pdf
+
+  - id: VC-013
+    title: Failover architecture analysis
+    method: analysis
+    level: system
+    environment: Architecture and timing analysis workstation
+    entry_criteria:
+      - Failover sequence diagram baselined
+      - Worst-case execution time budget agreed with the platform team
+    procedure: >-
+      Analyse the failover path from heartbeat expiry through backup activation,
+      including switch logic, and compare it with the 100 ms budget.
+    pass_criteria: "Analysis shows failover <= 100 ms with 0 single points in the switch logic."
+    sample_size: "N=1 architecture model"
+    owner_discipline: Safety
+    covers: [MRMS-014]
+    evidence_artifact: evidence/analysis/VC-013-failover-analysis.pdf
+
+  - id: VC-014
+    title: Compute-loss HIL campaign
+    method: hil
+    level: subsystem
+    environment: HIL rack A with production compute, redundant power and real-time plant model
+    entry_criteria:
+      - HIL plant model correlated to vehicle data
+      - Production binary deployed to both compute partitions
+    procedure: >-
+      Inject 500 primary compute losses, measure heartbeat detection and latch
+      time, and monitor the 50 ms health aggregate for missed cycles over 1 h.
+    pass_criteria: "Detection and latch <= 60 ms in 500 injections and 0 missed 50 ms cycles in 1 h."
+    sample_size: "N=500 injections + 1 h continuous"
+    owner_discipline: Autonomy
+    covers: [MRMS-001, MRMS-004]
+    evidence_artifact: evidence/hil/VC-014-compute-loss-campaign.tar.zst
+
+  - id: VC-015
+    title: Fault-to-MRM command latency HIL campaign
+    method: hil
+    level: system
+    environment: HIL rack A with full actuation interface and gPTP timestamping
+    entry_criteria:
+      - End-to-end timestamp probes calibrated
+      - 1,000 fault scripts reviewed by Safety
+    procedure: >-
+      Execute 1,000 injected faults across compute, power, perception and
+      localization, measuring mode-selection time and the first actuator command.
+    pass_criteria: "Mode selection <= 40 ms p95 and fault-to-MRM-command <= 250 ms p95 over 1,000 faults."
+    sample_size: "N=1,000 faults"
+    owner_discipline: Safety
+    covers: [MRMS-005, MRMS-006]
+    evidence_artifact: evidence/hil/VC-015-latency-campaign.tar.zst
+
+  - id: VC-016
+    title: Compute failover HIL endurance
+    method: hil
+    level: subsystem
+    environment: HIL rack A with channel power control and command-loss counter
+    entry_criteria:
+      - Backup partition boot image verified
+      - Command-loss counter independently validated
+    procedure: >-
+      Perform 300 primary-to-backup failovers while the MRM is executing and
+      count any dropped brake or steering command.
+    pass_criteria: "Failover <= 100 ms with 0 lost MRM commands across 300 trials."
+    sample_size: "N=300 trials"
+    owner_discipline: Safety
+    covers: [MRMS-014]
+    evidence_artifact: evidence/hil/VC-016-failover-report.pdf
+
+  - id: VC-017
+    title: Operations state stream and path failover
+    method: hil
+    level: system
+    environment: HIL rack B with network impairment and redundant notification brokers
+    entry_criteria:
+      - Broker failover configuration frozen
+      - Impairment profiles match the Operations runbook
+    procedure: >-
+      Run an 8 h degraded-mode state stream and 10,000 notification sends with
+      broker failover, measuring rate, loss and retry timing.
+    pass_criteria: "State >= 10 Hz with <= 1% loss over 8 h; three retries within 900 ms and >= 99.9% delivery over 10,000 sends."
+    sample_size: "8 h + N=10,000 sends"
+    owner_discipline: Operations
+    covers: [MRMS-018, MRMS-020]
+    evidence_artifact: evidence/hil/VC-017-ops-stream-report.tar.zst
+
+  - id: VC-018
+    title: Operator command and video latency
+    method: hil
+    level: system
+    environment: HIL rack B with WebRTC endpoint, camera source and glass-to-glass probe
+    entry_criteria:
+      - Video probe calibrated against a hardware timestamp reference
+      - Command endpoint authenticated with the test tenant key
+    procedure: >-
+      Issue 1,000 constraint updates and run a 2 h video session, measuring
+      command acknowledgment and glass-to-glass latency.
+    pass_criteria: "Command acceptance <= 500 ms p99 over 1,000 commands and video <= 500 ms p95 over 2 h."
+    sample_size: "N=1,000 commands + 2 h video"
+    owner_discipline: Operations
+    covers: [MRMS-021, MRMS-024]
+    evidence_artifact: evidence/hil/VC-018-operator-latency.tar.zst
+
+  - id: VC-019
+    title: Notification latency under HIL network conditions
+    method: hil
+    level: system
+    environment: HIL rack B with hardware cellular impairment emulator
+    entry_criteria:
+      - HIL impairment profile matches the approved field profile
+      - Notification path instrumented at both endpoints
+    procedure: >-
+      Trigger 500 degraded-mode entries through the HIL network emulator and
+      measure notification delivery at the Operations endpoint.
+    pass_criteria: "Notification delivered within 2 s at the 99th percentile over 500 events."
+    sample_size: "N=500 events"
+    owner_discipline: Operations
+    covers: [MRMS-017]
+    evidence_artifact: evidence/hil/VC-019-notification-report.pdf
+
+  - id: VC-020
+    title: Escalation, dispatch and re-escalation timers
+    method: simulation
+    level: system
+    environment: SIL operations simulator with synthetic rescue desk responses
+    entry_criteria:
+      - Escalation timer configuration frozen
+      - Rescue desk response model approved by Operations
+    procedure: >-
+      Hold degraded mode without recovery in 100 trials, withhold rescue
+      acknowledgment in 50 trials, and measure each escalation boundary.
+    pass_criteria: "Escalation 60 s +/- 5 s in 100 trials, dispatch <= 3 s with <= 5 m error, and re-escalation <= 120 s in 50 trials."
+    sample_size: "N=100 + 50 trials"
+    owner_discipline: Operations
+    covers: [MRMS-025, MRMS-026, MRMS-027]
+    evidence_artifact: evidence/simulation/VC-020-escalation-campaign.tar.zst
+
+  - id: VC-021
+    title: Fleet Ops case timeline export performance
+    method: analysis
+    level: system
+    environment: Analysis workstation with a 500-event production-shaped case
+    entry_criteria:
+      - Case schema frozen
+      - Export service build matches the release candidate
+    procedure: >-
+      Export the 500-event case 20 times and measure wall-clock time and
+      completeness against the case schema.
+    pass_criteria: "A 500-event case exports in <= 30 s with 100% of events present."
+    sample_size: "N=20 exports"
+    owner_discipline: Operations
+    covers: [MRMS-028]
+    evidence_artifact: evidence/analysis/VC-021-case-export-report.pdf
+
+  - id: VC-022
+    title: Rider safety message display latency
+    method: bench
+    level: subsystem
+    environment: HMI bench H1 with production display, speaker and frame capture
+    entry_criteria:
+      - HMI build matches the release candidate
+      - Frame capture clock synchronized to the MRM-S test clock
+    procedure: >-
+      Trigger 500 degraded-mode entries and measure time from event to visible
+      message and audible prompt.
+    pass_criteria: "Safety message displayed within 1 s at the 99th percentile over 500 events."
+    sample_size: "N=500 events"
+    owner_discipline: Vehicle
+    covers: [MRMS-029]
+    evidence_artifact: evidence/bench/VC-022-rider-message-report.pdf
+
+  - id: VC-023
+    title: Rider two-way communication availability
+    method: hil
+    level: system
+    environment: HIL rack B with HMI endpoint and Operations softphone
+    entry_criteria:
+      - Voice and text endpoints provisioned in the test tenant
+      - Network impairment profile approved
+    procedure: >-
+      Establish 100 rider sessions from degraded-mode entry and measure setup
+      time, media availability and unintended drops.
+    pass_criteria: "Session established within 5 s with >= 99% availability over 100 trials."
+    sample_size: "N=100 trials"
+    owner_discipline: Operations
+    covers: [MRMS-030]
+    evidence_artifact: evidence/hil/VC-023-rider-comms-report.pdf
+
+  - id: VC-024
+    title: Egress instruction sequencing and rider app refresh
+    method: simulation
+    level: system
+    environment: SIL HMI and mobile-app simulator with event ordering checks
+    entry_criteria:
+      - Egress state machine baselined
+      - App refresh monitor validated
+    procedure: >-
+      Run 200 egress events and verify instruction duration before unlock; run
+      100 MRMs and measure the first and subsequent app updates.
+    pass_criteria: "Instructions >= 2 s before unlock in 100% of 200 events; first app update <= 2 s and >= 1 Hz thereafter."
+    sample_size: "N=200 + 100 events"
+    owner_discipline: Operations
+    covers: [MRMS-031, MRMS-032]
+    evidence_artifact: evidence/simulation/VC-024-egress-campaign.tar.zst
+
+  - id: VC-025
+    title: Door interlock and hazard endurance
+    method: bench
+    level: subsystem
+    environment: Body bench H2 with door actuator, wheel-speed simulator and hazard load
+    entry_criteria:
+      - Door interlock firmware at release candidate
+      - Hazard and HMI loads matched to the vehicle harness
+    procedure: >-
+      Attempt 5,000 unlocks across the speed range and run 20 hazard endurance
+      cycles of 600 s while monitoring cabin power.
+    pass_criteria: "0 unlocks above 0.5 km/h in 5,000 trials and hazard active >= 600 s with 0 dropouts in 20 runs."
+    sample_size: "N=5,000 unlocks + 20 endurance runs"
+    owner_discipline: Vehicle
+    covers: [MRMS-034, MRMS-035]
+    evidence_artifact: evidence/bench/VC-025-interlock-endurance-report.pdf
+
+  - id: VC-026
+    title: Closed-course lateral tracking and stopping distance
+    method: vehicle
+    level: vehicle
+    environment: Proving ground, dry asphalt, 50 km/h entry, instrumented reference line
+    entry_criteria:
+      - Vehicle build and software hash approved for closed-course testing
+      - Safety driver and remote kill switch present
+    procedure: >-
+      Execute 200 MRMs from 50 km/h and measure lateral deviation from the
+      planned path, stopping distance and jerk.
+    pass_criteria: "Lateral deviation <= 0.4 m over 200 runs, standstill within 150 m and jerk <= 2.5 m/s^3."
+    sample_size: "N=200 runs"
+    owner_discipline: Vehicle
+    covers: [MRMS-010, MRMS-011]
+    evidence_artifact: evidence/vehicle/VC-026-closed-course-report.pdf
+
+  - id: VC-027
+    title: Park-brake hold and curbside egress clearance
+    method: vehicle
+    level: vehicle
+    environment: Proving ground with 10% grade and 150 mapped curb stops
+    entry_criteria:
+      - Park-brake system validated on the grade rig
+      - Curb geometry survey approved
+    procedure: >-
+      Hold 600 s on the 10% grade after MRM standstill and measure curbside
+      clearance at 150 closed-course stop locations.
+    pass_criteria: "Park brake <= 2 s after standstill and held >= 600 s on 10% grade; clearance >= 0.8 m in 100% of 150 stops."
+    sample_size: "N=20 holds + 150 stops"
+    owner_discipline: Vehicle
+    covers: [MRMS-033, MRMS-036]
+    evidence_artifact: evidence/vehicle/VC-027-egress-report.pdf
+
+  - id: VC-028
+    title: Rescue handoff packet completeness
+    method: simulation
+    level: system
+    environment: SIL rescue-desk simulator with packet schema validation
+    entry_criteria:
+      - Handoff schema v1 frozen with Field Rescue
+      - Simulator rejects missing or stale fields
+    procedure: >-
+      Drive 100 MRMs to the minimal risk condition and validate the handoff
+      packet latency and field completeness.
+    pass_criteria: "Handoff <= 1 s after MRC with 12 required fields present in 100% of 100 trials."
+    sample_size: "N=100 trials"
+    owner_discipline: Operations
+    covers: [MRMS-037]
+    evidence_artifact: evidence/simulation/VC-028-handoff-campaign.tar.zst
+
+  - id: VC-029
+    title: Handoff position accuracy
+    method: vehicle
+    level: vehicle
+    environment: Proving ground with surveyed truth points and RTK reference
+    entry_criteria:
+      - Survey control points verified to 1 cm
+      - Handoff logger synchronized to gPTP
+    procedure: >-
+      Execute 100 MRM stops and compare the handoff position with surveyed truth
+      at the 95th percentile.
+    pass_criteria: "Position error <= 2 m at the 95th percentile over 100 MRM stops."
+    sample_size: "N=100 stops"
+    owner_discipline: Autonomy
+    covers: [MRMS-038]
+    evidence_artifact: evidence/vehicle/VC-029-position-accuracy-report.pdf
+
+  - id: VC-030
+    title: Remote session persistence until rescue
+    method: hil
+    level: system
+    environment: HIL rack B with WebRTC session monitor and rescue desk simulator
+    entry_criteria:
+      - Session keepalive configuration frozen
+      - Rescue acknowledgment endpoint available
+    procedure: >-
+      Hold 20 sessions open for at least 30 min across network impairments and
+      count unintended drops before rescue acknowledgment.
+    pass_criteria: "Session alive >= 30 min with 0 unintended drops in 20 trials."
+    sample_size: "N=20 trials"
+    owner_discipline: Operations
+    covers: [MRMS-039]
+    evidence_artifact: evidence/hil/VC-030-session-persistence-report.pdf
+
+  - id: VC-031
+    title: Incident closure recording
+    method: analysis
+    level: system
+    environment: Analysis replay of 100 incident cases with rescue acknowledgments
+    entry_criteria:
+      - Case state machine baselined
+      - Evidence log from the HIL campaign available
+    procedure: >-
+      Replay 100 acknowledgments and measure the interval from acknowledgment to
+      recorded case closure.
+    pass_criteria: "Case closure recorded <= 5 s after acknowledgment in 100% of 100 cases."
+    sample_size: "N=100 cases"
+    owner_discipline: Operations
+    covers: [MRMS-040]
+    evidence_artifact: evidence/analysis/VC-031-closure-report.pdf
+
+  - id: VC-032
+    title: Evidence recording, hash chain and communications retention
+    method: bench
+    level: subsystem
+    environment: Evidence bench E1 with 10,000 synthetic events and 100 tamper injections
+    entry_criteria:
+      - Evidence logger build matches release candidate
+      - Hash verification tool independently implemented
+    procedure: >-
+      Record 10,000 events, verify timestamps and hash chaining, attempt 100
+      tamper operations, and replay 500 communication sessions.
+    pass_criteria: "10,000 events recorded with <= 1 ms error, 100% hash verification, 100% tamper detection and 100% communication retention."
+    sample_size: "N=10,000 events + 100 tamper injections + 500 sessions"
+    owner_discipline: Safety
+    covers: [MRMS-041, MRMS-042, MRMS-044]
+    evidence_artifact: evidence/bench/VC-032-evidence-report.pdf
+
+  - id: VC-033
+    title: Evidence retention and export analysis
+    method: analysis
+    level: system
+    environment: Analysis workstation with production-shaped evidence store
+    entry_criteria:
+      - Retention policy approved by Legal and Homologation
+      - Store sized for the 90-day worst case
+    procedure: >-
+      Age a production-shaped store to 90 days and measure full export time and
+      completeness.
+    pass_criteria: "Retention >= 90 days with full export in <= 60 s."
+    sample_size: "N=1 90-day store"
+    owner_discipline: Safety
+    covers: [MRMS-043]
+    evidence_artifact: evidence/analysis/VC-033-retention-report.pdf
+
+  - id: VC-034
+    title: Park-brake bench endurance
+    method: bench
+    level: subsystem
+    environment: Brake bench D1 with 10% grade load simulator
+    entry_criteria:
+      - Brake actuator build matches the released part number
+      - Grade load profile approved by Vehicle
+    procedure: >-
+      Apply the park brake after a simulated standstill and hold the 10% grade
+      load for 600 s across 20 cycles.
+    pass_criteria: "Park brake engaged <= 2 s and held >= 600 s on the 10% grade bench."
+    sample_size: "N=20 cycles"
+    owner_discipline: Vehicle
+    covers: [MRMS-033]
+    evidence_artifact: evidence/bench/VC-034-park-brake-report.pdf
+
+  - id: VC-035
+    title: Requirement-to-evidence trace export
+    method: analysis
+    level: system
+    environment: Dossier toolchain on the release candidate model
+    entry_criteria:
+      - Model frozen at the release tag
+      - Evidence index complete for the release
+    procedure: >-
+      Run the trace export against the release model and measure coverage and
+      wall-clock time.
+    pass_criteria: "Export covers 100% of 48 L2 requirements in <= 10 min."
+    sample_size: "N=1 release model"
+    owner_discipline: Homologation
+    covers: [MRMS-045]
+    evidence_artifact: evidence/homologation/VC-035-trace-export.pdf
+
+  - id: VC-036
+    title: Signed evidence bundle verification
+    method: bench
+    level: system
+    environment: Evidence bench E2 with signing service and offline verifier
+    entry_criteria:
+      - Signing keys provisioned in the test tenant
+      - Verifier built from the released source
+    procedure: >-
+      Build 20 bundles, sign each manifest, verify offline, and record bundle
+      size.
+    pass_criteria: "Manifest signature verifies in 100% of 20 bundles and each bundle is <= 5 GB."
+    sample_size: "N=20 bundles"
+    owner_discipline: Homologation
+    covers: [MRMS-046]
+    evidence_artifact: evidence/homologation/VC-036-bundle-report.pdf
+
+  - id: VC-037
+    title: Reproducible campaign reports and audit query response
+    method: analysis
+    level: system
+    environment: Analysis workstation with the full 38-case campaign corpus
+    entry_criteria:
+      - Campaign corpus indexed by verification case
+      - Audit query set agreed with Homologation
+    procedure: >-
+      Generate campaign reports for the full corpus and execute 20 representative
+      authority audit queries against the package.
+    pass_criteria: "Report generation <= 5 min per campaign with 0 missing pass criteria; 20 of 20 audit queries answered within 4 h."
+    sample_size: "N=38 cases + 20 queries"
+    owner_discipline: Homologation
+    covers: [MRMS-047, MRMS-048]
+    evidence_artifact: evidence/homologation/VC-037-reproducibility-report.pdf
+
+  - id: VC-038
+    title: Repeatable trace export under bench conditions
+    method: bench
+    level: system
+    environment: Evidence bench E2 with the release model and a clean toolchain container
+    entry_criteria:
+      - Toolchain container digest recorded
+      - Release model mounted read-only
+    procedure: >-
+      Run the trace export five times from a clean container and compare the
+      outputs byte for byte while measuring wall-clock time.
+    pass_criteria: "100% identical exports across 5 runs with each run <= 10 min."
+    sample_size: "N=5 exports"
+    owner_discipline: Homologation
+    covers: [MRMS-045]
+    evidence_artifact: evidence/homologation/VC-038-repeatability-report.pdf
