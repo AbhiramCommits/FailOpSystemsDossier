@@ -32,10 +32,13 @@ def _phase_indexes(model: Model) -> dict[str, int]:
 
 
 def scoped_phase(model: Model, req_id: str) -> list[str]:
+    """Return one entry per scoping occurrence (duplicates are intentional)."""
+
     return [
         phase.id
         for phase in model.phases
-        if req_id in phase.requirements_in_scope
+        for scoped_id in phase.requirements_in_scope
+        if scoped_id == req_id
     ]
 
 
@@ -85,7 +88,7 @@ def roadmap_findings(model: Model) -> list[Finding]:
                     ERROR,
                     "V030",
                     req.id,
-                    f"L2 requirement is scoped to multiple phases: {phases_for_req}",
+                    f"L2 requirement is scoped multiple times: {phases_for_req}",
                 )
             )
 
@@ -131,7 +134,7 @@ def roadmap_findings(model: Model) -> list[Finding]:
                 if req_id not in l2_ids:
                     continue
                 req_phases = scoped_phase(model, req_id)
-                for req_phase in req_phases:
+                for req_phase in dict.fromkeys(req_phases):
                     if index_of[req_phase] > current:
                         findings.append(
                             _f(

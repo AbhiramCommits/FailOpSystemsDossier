@@ -351,11 +351,9 @@ def generate_traceability(model: Model, out_dir: str | Path, docs_dir: str | Pat
 
     (out / "traceability.md").write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
 
-    payload = {
-        "schema_version": 1,
-        "model": model.counts(),
-        "traceability": metrics,
-    }
+    from .summary import consolidated_metrics
+
+    payload = consolidated_metrics(model)
     (out / "metrics.json").write_text(
         json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )

@@ -11,49 +11,8 @@ from .model import Model
 from .requirements import generate_requirements
 from .roadmap import generate_roadmap
 from .safety import generate_fmea
+from .summary import consolidated_metrics
 from .trace import generate_traceability
-from .validate import RULE_CATALOG, error_count, validate_all, warning_count
-
-
-def consolidated_metrics(model: Model) -> dict:
-    findings = validate_all(model)
-    return {
-        "schema_version": 1,
-        "model": model.counts(),
-        "requirements": {
-            "capabilities": len(model.capabilities),
-            "l1": len(model.l1_requirements()),
-            "l2": len(model.l2_requirements()),
-            "total": len(model.requirements),
-        },
-        "validation": {
-            "rules": len(RULE_CATALOG),
-            "errors": error_count(findings),
-            "warnings": warning_count(findings),
-            "findings": [finding.as_dict() for finding in findings],
-        },
-        "traceability": _trace_metrics(model),
-        "safety": _safety_metrics(model),
-        "roadmap": _roadmap_metrics(model),
-    }
-
-
-def _trace_metrics(model: Model) -> dict:
-    from .trace import trace_metrics
-
-    return trace_metrics(model)
-
-
-def _safety_metrics(model: Model) -> dict:
-    from .safety import safety_metrics
-
-    return safety_metrics(model)
-
-
-def _roadmap_metrics(model: Model) -> dict:
-    from .roadmap import roadmap_metrics
-
-    return roadmap_metrics(model)
 
 
 def _write_all(model: Model, out_dir: str | Path, docs_dir: str | Path) -> list[Path]:
