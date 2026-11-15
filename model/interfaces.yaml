@@ -1,0 +1,290 @@
+# Interfaces crossing the MRM-S boundary.
+# period_ms is null for event-driven interfaces; event_driven is true for those.
+interfaces:
+  - id: IF-001
+    name: Primary Compute Heartbeat
+    source: ACT-03
+    sink: ACT-13
+    direction: inbound
+    payload: 8-byte heartbeat with channel id, sequence counter, and CRC-32
+    protocol: SOME/IP over redundant 1000BASE-T1 Ethernet
+    period_ms: 20
+    event_driven: false
+    criticality: critical
+    description: Liveness of the active compute partition; a 40 ms gap is a validated loss.
+
+  - id: IF-002
+    name: Watchdog Liveness
+    source: ACT-13
+    sink: ACT-03
+    direction: outbound
+    payload: 4-byte watchdog kick and health bitmask
+    protocol: GPIO watchdog plus SPI status frame
+    period_ms: 50
+    event_driven: false
+    criticality: high
+    description: Proves the supervisor itself is alive so the platform can isolate a hung MRM-S.
+
+  - id: IF-003
+    name: Brake Command
+    source: ACT-13
+    sink: ACT-01
+    direction: outbound
+    payload: Deceleration request, jerk limit, park-brake request, rolling counter, CRC
+    protocol: CAN-FD 2 Mbit/s
+    period_ms: 20
+    event_driven: false
+    criticality: critical
+    description: The primary actuation path for the minimal risk maneuver.
+
+  - id: IF-004
+    name: Brake Feedback
+    source: ACT-01
+    sink: ACT-13
+    direction: inbound
+    payload: Line pressure, pad wear, actuator current, fault status, applied/confirmed flags
+    protocol: CAN-FD 2 Mbit/s
+    period_ms: 20
+    event_driven: false
+    criticality: critical
+    description: Closed-loop confirmation that the commanded deceleration was delivered.
+
+  - id: IF-005
+    name: Steering Command
+    source: ACT-13
+    sink: ACT-02
+    direction: outbound
+    payload: Steering angle request, rate limit, torque limit, rolling counter, CRC
+    protocol: CAN-FD 2 Mbit/s
+    period_ms: 20
+    event_driven: false
+    criticality: critical
+    description: Constrained lateral control during the MRM.
+
+  - id: IF-006
+    name: Steering Feedback
+    source: ACT-02
+    sink: ACT-13
+    direction: inbound
+    payload: Road-wheel angle, motor torque, winding status, fault status
+    protocol: CAN-FD 2 Mbit/s
+    period_ms: 20
+    event_driven: false
+    criticality: critical
+    description: Angle and torque confirmation for deviation monitoring.
+
+  - id: IF-007
+    name: Perception Object List
+    source: ACT-05
+    sink: ACT-13
+    direction: inbound
+    payload: Up to 64 tracked objects with pose, velocity, classification, and free-space boundary
+    protocol: DDS over Ethernet, reliable QoS
+    period_ms: 50
+    event_driven: false
+    criticality: critical
+    description: Used to pick a stop location and confirm the egress corridor.
+
+  - id: IF-008
+    name: Localization Pose
+    source: ACT-05
+    sink: ACT-13
+    direction: inbound
+    payload: Map-frame pose, covariance, lane id, distance to curb, heading
+    protocol: DDS over Ethernet, best-effort QoS
+    period_ms: 50
+    event_driven: false
+    criticality: critical
+    description: Redundant pose streams are compared before the MRM path is committed.
+
+  - id: IF-009
+    name: Planner Trajectory
+    source: ACT-06
+    sink: ACT-13
+    direction: inbound
+    payload: 8 s horizon, 20 waypoints, curvature, speed profile, validity stamp
+    protocol: DDS over Ethernet, reliable QoS
+    period_ms: 100
+    event_driven: false
+    criticality: critical
+    description: Nominal path that the Trajectory Constrainer clips into a safe stop.
+
+  - id: IF-010
+    name: Health Status Aggregate
+    source: ACT-07
+    sink: ACT-13
+    direction: inbound
+    payload: Per-channel liveness, fault quorum, ASIL decomposition status
+    protocol: SOME/IP over Ethernet
+    period_ms: 50
+    event_driven: false
+    criticality: critical
+    description: The validated health view used by the Fault Arbiter.
+
+  - id: IF-011
+    name: Fault Escalation Request
+    source: ACT-13
+    sink: ACT-07
+    direction: outbound
+    payload: Local fault observation, watchdog miss, mode mismatch, requested diagnosis
+    protocol: SOME/IP over Ethernet
+    period_ms: null
+    event_driven: true
+    criticality: critical
+    description: Back-pressure from the supervisor when its own view disagrees with the platform.
+
+  - id: IF-012
+    name: TeleGuidance State and Video
+    source: ACT-13
+    sink: ACT-08
+    direction: outbound
+    payload: Mode, fault code, planned stop, 10 Hz vehicle state, H.264 cabin and forward video
+    protocol: WebRTC data channel plus SRTP video over cellular
+    period_ms: null
+    event_driven: true
+    criticality: high
+    description: Everything the remote operator needs to supervise the degraded mode.
+
+  - id: IF-013
+    name: TeleGuidance Command
+    source: ACT-08
+    sink: ACT-13
+    direction: inbound
+    payload: Constraint set (speed, lane offset, stop preference), authenticate tag, nonce
+    protocol: WebRTC data channel plus HMAC-SHA256
+    period_ms: null
+    event_driven: true
+    criticality: critical
+    description: Human guidance constrained to the safe envelope; never direct actuator authority.
+
+  - id: IF-014
+    name: Fleet Ops Incident Report
+    source: ACT-13
+    sink: ACT-09
+    direction: outbound
+    payload: Incident id, severity, location, MRM state, ETA to MRC, case timeline link
+    protocol: gRPC over mTLS
+    period_ms: null
+    event_driven: true
+    criticality: medium
+    description: Case opening and escalation record for the operations desk.
+
+  - id: IF-015
+    name: Rescue Handoff Request
+    source: ACT-13
+    sink: ACT-10
+    direction: outbound
+    payload: 12-field handoff packet (position, heading, egress side, rider count, hazards, contact)
+    protocol: gRPC over mTLS plus SMS fallback
+    period_ms: null
+    event_driven: true
+    criticality: high
+    description: The durable handoff that transfers responsibility to Field Rescue.
+
+  - id: IF-016
+    name: Rider Safety Message
+    source: ACT-13
+    sink: ACT-04
+    direction: outbound
+    payload: Localized text, speech prompt id, egress instructions, acknowledge request
+    protocol: Android AIDL over in-vehicle service bus
+    period_ms: null
+    event_driven: true
+    criticality: high
+    description: In-cabin communication from fault onset through egress.
+
+  - id: IF-017
+    name: Rider Acknowledgment
+    source: ACT-04
+    sink: ACT-13
+    direction: inbound
+    payload: Acknowledge/help button, selected language, accessibility mode
+    protocol: Android AIDL over in-vehicle service bus
+    period_ms: null
+    event_driven: true
+    criticality: medium
+    description: Confirms the rider saw the message and escalates a help request.
+
+  - id: IF-018
+    name: Rider App Status
+    source: ACT-13
+    sink: ACT-11
+    direction: outbound
+    payload: Trip state, MRM reason category, ETA to stop, rescue status, support link
+    protocol: HTTPS/JSON through the rider mobile app
+    period_ms: null
+    event_driven: true
+    criticality: medium
+    description: Keeps the rider's own device informed at 1 Hz or better.
+
+  - id: IF-019
+    name: Homologation Evidence Export
+    source: ACT-13
+    sink: ACT-12
+    direction: outbound
+    payload: Signed evidence bundle manifest, trace export, campaign reports, hash-chain root
+    protocol: ReqIF 1.2 plus signed ZIP over SFTP
+    period_ms: null
+    event_driven: true
+    criticality: high
+    description: The auditable package behind the fail-operational claim.
+
+  - id: IF-020
+    name: Power Rail Status
+    source: ACT-03
+    sink: ACT-13
+    direction: inbound
+    payload: 48 V and 12 V rail voltages, PMIC fault flags, backup state-of-charge
+    protocol: SPI plus discrete fault lines
+    period_ms: 50
+    event_driven: false
+    criticality: critical
+    description: Early warning of rail loss and the remaining backup energy budget.
+
+  - id: IF-021
+    name: Cabin Camera Feed
+    source: ACT-04
+    sink: ACT-13
+    direction: inbound
+    payload: 720p H.264 frames plus rider-presence metadata
+    protocol: GStreamer RTP over local Ethernet
+    period_ms: 100
+    event_driven: false
+    criticality: medium
+    description: Rider-state awareness for Operations; never used for the safety decision.
+
+  - id: IF-022
+    name: Vehicle Speed and IMU
+    source: ACT-05
+    sink: ACT-13
+    direction: inbound
+    payload: Wheel speeds, yaw rate, longitudinal and lateral acceleration
+    protocol: DDS over Ethernet
+    period_ms: 20
+    event_driven: false
+    criticality: critical
+    description: Independent motion state used to confirm standstill and path tracking.
+
+  - id: IF-023
+    name: Time Synchronization
+    source: ACT-03
+    sink: ACT-13
+    direction: inbound
+    payload: gPTP sync and follow-up frames, grandmaster identity, clock class
+    protocol: IEEE 802.1AS gPTP
+    period_ms: 125
+    event_driven: false
+    criticality: high
+    description: Common time base for latency budgets and evidence timestamps.
+
+  - id: IF-024
+    name: Rescue Acknowledgment
+    source: ACT-10
+    sink: ACT-13
+    direction: inbound
+    payload: Rescue unit id, arrival timestamp, rider status, case closure code
+    protocol: gRPC over mTLS
+    period_ms: null
+    event_driven: true
+    criticality: medium
+    description: Closes the loop from handoff to safe handoff.

@@ -1,0 +1,68 @@
+# Context actors for the MRM-S (Minimal Risk Maneuver Supervisor).
+# ACT-13 is the system under design, shown explicitly so that every interface
+# has two resolvable actor endpoints.
+actors:
+  - id: ACT-01
+    name: Brake Actuation
+    group: Vehicle
+    description: Redundant electro-hydraulic brake system; accepts brake commands and reports pressure and actuator state.
+
+  - id: ACT-02
+    name: Steering Actuation
+    group: Vehicle
+    description: Dual-winding steering actuator with angle and torque feedback.
+
+  - id: ACT-03
+    name: Redundant Power and Compute
+    group: Vehicle
+    description: Primary and backup compute partitions, 48 V backup rail, PMIC fault lines, and the gPTP time base.
+
+  - id: ACT-04
+    name: In-Cabin HMI
+    group: Vehicle
+    description: Cabin display, speaker, microphone, door interlock, hazard indication, and cabin camera.
+
+  - id: ACT-05
+    name: Perception and Localization
+    group: Autonomy
+    description: Sensor fusion, object list, map matching, and redundant pose estimation.
+
+  - id: ACT-06
+    name: Planner
+    group: Autonomy
+    description: Mission and motion planner; supplies the nominal trajectory that the MRM-S may constrain.
+
+  - id: ACT-07
+    name: Health Monitor and Arbiter
+    group: Autonomy
+    description: Platform health monitor that aggregates channel liveness and raises validated fault escalations.
+
+  - id: ACT-08
+    name: TeleGuidance Operator
+    group: Operations
+    description: Remote human supervisor who receives degraded-mode context and may issue constrained guidance.
+
+  - id: ACT-09
+    name: Fleet Ops Dispatch
+    group: Operations
+    description: Fleet operations desk that owns incident cases, escalation, and customer communication.
+
+  - id: ACT-10
+    name: Field Rescue
+    group: Operations
+    description: Roadside rescue crew that receives the handoff packet and acknowledges arrival.
+
+  - id: ACT-11
+    name: Rider
+    group: External
+    description: Vehicle occupant who must be informed, reassured, and supported through egress.
+
+  - id: ACT-12
+    name: Homologation Authority
+    group: External
+    description: Type-approval authority that audits the fail-operational claim and its evidence package.
+
+  - id: ACT-13
+    name: MRM-S
+    group: System
+    description: The Minimal Risk Maneuver Supervisor, the system under design at the centre of the context diagram.
