@@ -1,2 +1,157 @@
-# Risks are authored in step 5.
-risks: []
+# Open programme risks. Score = likelihood x impact on a 5x5 scale.
+risks:
+  - id: RSK-01
+    category: schedule
+    description: HIL facility availability slips past Q2 2027 and delays fail-operational bring-up.
+    likelihood: 4
+    impact: 4
+    score: 16
+    owner_discipline: Safety
+    phases: [PH-3]
+    early_warning: Lab commissioning milestone misses its four-week lookahead.
+    mitigation: Reserve a second HIL rack and pre-book the Q3 campaign window.
+    contingency: Run the timing campaign on the integration bench at reduced fidelity and repeat the latency subset on HIL later.
+
+  - id: RSK-02
+    category: schedule
+    description: Prototype build PP-2 slips and pushes closed-course validation into Q1 2028.
+    likelihood: 3
+    impact: 5
+    score: 15
+    owner_discipline: Vehicle
+    phases: [PH-4]
+    early_warning: Two consecutive build-readiness reviews show open harness items.
+    mitigation: Freeze the vehicle interface list and hold a buffer vehicle for validation.
+    contingency: Descope rider-app and case-export vehicle cases to HIL plus analysis and keep the safety-critical stops on the proving ground.
+
+  - id: RSK-03
+    category: technical
+    description: Brake-by-wire reaction latency exceeds the 150 ms allocation at low temperature, closing the FM-006 margin.
+    likelihood: 3
+    impact: 5
+    score: 15
+    owner_discipline: Safety
+    phases: [PH-3]
+    early_warning: Bench cold-chamber runs show reaction above 130 ms.
+    mitigation: Add a cold-temperature reaction test to the bench campaign and pre-negotiate a larger FTTI with the architecture team.
+    contingency: Reallocate detection budget, switch the MRM profile to a lower entry speed, and reopen MRMS-006 and MRMS-011.
+
+  - id: RSK-04
+    category: technical
+    description: Localization divergence false negatives in urban canyons let a biased pose select an unsafe stop location.
+    likelihood: 4
+    impact: 4
+    score: 16
+    owner_discipline: Autonomy
+    phases: [PH-2, PH-4]
+    early_warning: Simulation campaign shows detection rank worse than 4 in canyon scenes.
+    mitigation: Add an IMU consistency check and enrich the canyon scene library.
+    contingency: Fall back to conservative in-lane stopping whenever pose covariance exceeds the threshold.
+
+  - id: RSK-05
+    category: technical
+    description: Backup battery end-of-life capacity falls below the 300 s endurance requirement.
+    likelihood: 3
+    impact: 4
+    score: 12
+    owner_discipline: Safety
+    phases: [PH-2, PH-3]
+    early_warning: Ageing tests project below 330 s at 80% state of health.
+    mitigation: Size the pack with a 20% margin and add a state-of-health gate to the dispatch check.
+    contingency: Reduce non-safety loads during MRM and lower the guaranteed endurance to the measured value with a requirement change.
+
+  - id: RSK-06
+    category: supplier
+    description: The redundant compute ECU has no qualified second source, so a supply interruption removes the fail-operational platform.
+    likelihood: 4
+    impact: 5
+    score: 20
+    owner_discipline: Safety
+    phases: [PH-2, PH-3]
+    early_warning: Supplier lead time exceeds 26 weeks or a single-source notice is issued.
+    mitigation: Qualify a second ECU and keep a strategic buffer of 30 units.
+    contingency: Freeze the current design, re-sequence the HIL campaign around the buffer, and escalate to the programme board.
+
+  - id: RSK-07
+    category: regulatory
+    description: The authority rejects simulation-only evidence for perception rare events and requires a fleet campaign.
+    likelihood: 3
+    impact: 5
+    score: 15
+    owner_discipline: Homologation
+    phases: [PH-5]
+    early_warning: Pre-submission minutes question the simulation credibility package.
+    mitigation: Agree the evidence hierarchy with the authority in PH-2 and keep a shadow-mode fleet plan ready.
+    contingency: Add a shadow-mode fleet campaign and extend the programme by one quarter.
+
+  - id: RSK-08
+    category: regulatory
+    description: Teleoperation latency and supervision requirements differ across target jurisdictions.
+    likelihood: 3
+    impact: 3
+    score: 9
+    owner_discipline: Homologation
+    phases: [PH-5]
+    early_warning: A target market publishes a draft rule with a different notification bound.
+    mitigation: Maintain a jurisdiction matrix and parameterize the notification bound.
+    contingency: Submit the stricter bound as the baseline and document the delta per market.
+
+  - id: RSK-09
+    category: operations
+    description: TeleGuidance staffing cannot sustain the 2 s notification and 5 s voice-session targets at fleet scale.
+    likelihood: 3
+    impact: 3
+    score: 9
+    owner_discipline: Operations
+    phases: [PH-3]
+    early_warning: Simulated shift coverage shows queue depth above the runbook limit.
+    mitigation: Model staffing against the degraded-event rate and cross-train Fleet Ops dispatchers.
+    contingency: Auto-acknowledge the notification and route to a queue with a bounded callback promise.
+
+  - id: RSK-10
+    category: technical
+    description: A transient fault leaves the supervisor stuck in degraded mode and it never reaches a minimal risk condition.
+    likelihood: 3
+    impact: 4
+    score: 12
+    owner_discipline: Safety
+    phases: [PH-3]
+    early_warning: HIL soak runs show mode progress exceeding the recovery watchdog.
+    mitigation: Add a mode-progress monitor and force-MRM path, and test it in the HIL campaign.
+    contingency: Escalate to Operations and command a controlled stop from the remote desk.
+
+  - id: RSK-11
+    category: schedule
+    description: Requirements churn after the baseline invalidates verification cases and campaign bookings.
+    likelihood: 3
+    impact: 3
+    score: 9
+    owner_discipline: Safety
+    phases: [PH-1]
+    early_warning: More than five change requests in a single baseline review.
+    mitigation: Enforce the change board and require a trace impact statement for every change.
+    contingency: Re-baseline at the next quarter boundary and re-run only the affected cases.
+
+  - id: RSK-12
+    category: technical
+    description: Evidence storage wear or a torn write corrupts the hash chain before the 90-day retention window closes.
+    likelihood: 2
+    impact: 4
+    score: 8
+    owner_discipline: Safety
+    phases: [PH-4]
+    early_warning: Media wear indicator crosses 80% of rated endurance.
+    mitigation: Mirror the evidence store and verify the hash chain nightly.
+    contingency: Restore from the mirror and record the gap as an audit exception.
+
+  - id: RSK-13
+    category: supplier
+    description: An in-cabin HMI firmware vulnerability forces an out-of-cycle update during validation.
+    likelihood: 2
+    impact: 5
+    score: 10
+    owner_discipline: Vehicle
+    phases: [PH-4]
+    early_warning: Supplier publishes a security advisory affecting the shipped firmware.
+    mitigation: Require a signed firmware bill of materials and a 30-day patch commitment in the supplier agreement.
+    contingency: Freeze the HMI version for the campaign and patch after the closed-course window.

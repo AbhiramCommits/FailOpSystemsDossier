@@ -1,2 +1,169 @@
-# Roadmap phases are authored in step 5.
-phases: []
+# Multi-quarter capability plan. Every L2 requirement is scoped to exactly one
+# phase (rule V030); every verification case appears in at least one phase and no
+# phase verifies a requirement scoped to a later phase (rule V031).
+phases:
+  - id: PH-1
+    name: Concept and Requirements Baseline
+    quarter: Q1 2027
+    objective: >-
+      Freeze the stakeholder capabilities, system requirements and interface
+      baseline, and stand up the docs-as-code validation gates.
+    entry_criteria:
+      - Programme charter approved
+      - Model repository and CI gates operational
+    exit_criteria:
+      - Requirements baseline CAP-001..CAP-004 approved
+      - All L2 requirements have rationales and numeric fit criteria
+      - Interface control table baselined
+    requirements_in_scope:
+      - MRMS-001
+      - MRMS-002
+      - MRMS-003
+      - MRMS-004
+      - MRMS-005
+      - MRMS-006
+      - MRMS-007
+      - MRMS-008
+      - MRMS-009
+      - MRMS-010
+      - MRMS-011
+      - MRMS-012
+    verification_in_scope: [VC-001, VC-002, VC-003, VC-004, VC-005]
+    dependencies: []
+    disciplines: [Safety, Autonomy, Vehicle, Operations]
+    deliverables:
+      - docs/01-context.md
+      - model/requirements.yaml baseline tag
+      - Interface control table
+
+  - id: PH-2
+    name: Simulation Credibility
+    quarter: Q2 2027
+    objective: >-
+      Prove that the simulation and analysis evidence used for rare events and
+      architecture claims is credible enough to carry safety weight.
+    entry_criteria:
+      - Requirements baseline CAP-001..CAP-004 approved
+      - Simulation toolchain correlated to bench data
+      - Safety plan approved
+    exit_criteria:
+      - Simulation credibility package accepted by Safety
+      - Rare-event campaigns VC-002 and VC-004 complete
+      - FMEDA VC-007 accepted
+    requirements_in_scope:
+      - MRMS-013
+      - MRMS-014
+      - MRMS-015
+      - MRMS-016
+      - MRMS-017
+      - MRMS-018
+      - MRMS-019
+      - MRMS-020
+      - MRMS-021
+      - MRMS-022
+      - MRMS-023
+      - MRMS-024
+    verification_in_scope:
+      [VC-006, VC-007, VC-008, VC-009, VC-010, VC-011, VC-012, VC-013]
+    dependencies: [PH-1]
+    disciplines: [Safety, Operations, Autonomy]
+    deliverables:
+      - Simulation credibility report
+      - FMEDA report
+      - Operations notification campaign
+
+  - id: PH-3
+    name: HIL Fail-Operational Bring-up
+    quarter: Q3 2027
+    objective: >-
+      Measure the fail-operational timing budgets on production binaries and
+      prove that the supervisor reaches the minimal risk condition under
+      injected faults.
+    entry_criteria:
+      - Simulation credibility package accepted by Safety
+      - HIL facility commissioned
+      - Production compute and power hardware available
+    exit_criteria:
+      - HIL fail-operational campaign VC-014..VC-025 signed off
+      - Worst-case measured latency <= 250 ms
+      - Backup endurance verified on bench
+    requirements_in_scope:
+      - MRMS-025
+      - MRMS-026
+      - MRMS-027
+      - MRMS-028
+      - MRMS-029
+      - MRMS-030
+      - MRMS-031
+      - MRMS-032
+      - MRMS-033
+      - MRMS-034
+      - MRMS-035
+      - MRMS-036
+    verification_in_scope:
+      [VC-014, VC-015, VC-016, VC-017, VC-018, VC-019, VC-020, VC-021, VC-022, VC-023, VC-024, VC-025]
+    dependencies: [PH-2]
+    disciplines: [Safety, Operations, Vehicle, Autonomy]
+    deliverables:
+      - HIL campaign report
+      - Measured latency dataset
+      - Escalation and rider-comms evidence
+
+  - id: PH-4
+    name: Closed-Course Vehicle Validation
+    quarter: Q4 2027
+    objective: >-
+      Validate physical stopping, tracking, egress and handoff behaviour on the
+      instrumented prototype and close the remaining vehicle-level requirements.
+    entry_criteria:
+      - HIL fail-operational campaign VC-014..VC-025 signed off
+      - Vehicle prototype build PP-2 released
+      - Closed-course permit issued
+    exit_criteria:
+      - Closed-course vehicle validation report accepted
+      - Lateral deviation and clearance budgets verified
+      - Rescue handoff campaign complete
+    requirements_in_scope:
+      - MRMS-037
+      - MRMS-038
+      - MRMS-039
+      - MRMS-040
+      - MRMS-041
+      - MRMS-042
+      - MRMS-043
+      - MRMS-044
+    verification_in_scope:
+      [VC-026, VC-027, VC-028, VC-029, VC-030, VC-031, VC-032, VC-033, VC-034]
+    dependencies: [PH-3]
+    disciplines: [Vehicle, Autonomy, Operations, Safety]
+    deliverables:
+      - Closed-course validation report
+      - Handoff position dataset
+      - Evidence recording campaign
+
+  - id: PH-5
+    name: Homologation Evidence Package
+    quarter: Q1 2028
+    objective: >-
+      Assemble, sign and submit the evidence package, and demonstrate that every
+      L2 requirement can be audited from the model to a filed artifact.
+    entry_criteria:
+      - Closed-course vehicle validation report accepted
+      - Evidence bundle toolchain qualified
+      - Authority pre-submission meeting held
+    exit_criteria:
+      - Homologation evidence package submitted to ACT-12
+      - All 48 L2 requirements traced to filed evidence
+      - Authority audit queries answered within 4 h
+    requirements_in_scope:
+      - MRMS-045
+      - MRMS-046
+      - MRMS-047
+      - MRMS-048
+    verification_in_scope: [VC-035, VC-036, VC-037, VC-038]
+    dependencies: [PH-4]
+    disciplines: [Homologation, Safety]
+    deliverables:
+      - Signed evidence bundle
+      - Requirement-to-evidence trace export
+      - Audit query log

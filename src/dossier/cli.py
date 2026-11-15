@@ -6,7 +6,7 @@ import argparse
 import sys
 
 from .loader import ModelError, load_model
-from .validate import ERROR, RULE_CATALOG, error_count, validate, warning_count
+from .validate import RULE_CATALOG, error_count, validate_all, warning_count
 
 
 def _common_parser() -> argparse.ArgumentParser:
@@ -46,7 +46,7 @@ def _print_findings(findings: list) -> None:
 
 def cmd_validate(args: argparse.Namespace) -> int:
     model = load_model(args.model)
-    findings = validate(model)
+    findings = validate_all(model)
     _print_findings(findings)
     errors = error_count(findings)
     warnings = warning_count(findings)

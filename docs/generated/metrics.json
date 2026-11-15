@@ -2,14 +2,251 @@
   "model": {
     "actors": 13,
     "capabilities": 4,
-    "failure_modes": 0,
+    "failure_modes": 26,
     "interfaces": 24,
     "l1_requirements": 12,
     "l2_requirements": 48,
-    "phases": 0,
+    "phases": 5,
     "requirements": 60,
-    "risks": 0,
+    "risks": 13,
     "verification_cases": 38
+  },
+  "requirements": {
+    "capabilities": 4,
+    "l1": 12,
+    "l2": 48,
+    "total": 60
+  },
+  "roadmap": {
+    "burndown": [
+      {
+        "phase": "PH-1",
+        "quarter": "Q1 2027",
+        "remaining": 39,
+        "scoped_cumulative": 12,
+        "scoped_pct": 25.0,
+        "verified_cumulative": 9,
+        "verified_pct": 18.75
+      },
+      {
+        "phase": "PH-2",
+        "quarter": "Q2 2027",
+        "remaining": 31,
+        "scoped_cumulative": 24,
+        "scoped_pct": 50.0,
+        "verified_cumulative": 17,
+        "verified_pct": 35.42
+      },
+      {
+        "phase": "PH-3",
+        "quarter": "Q3 2027",
+        "remaining": 14,
+        "scoped_cumulative": 36,
+        "scoped_pct": 75.0,
+        "verified_cumulative": 34,
+        "verified_pct": 70.83
+      },
+      {
+        "phase": "PH-4",
+        "quarter": "Q4 2027",
+        "remaining": 4,
+        "scoped_cumulative": 44,
+        "scoped_pct": 91.67,
+        "verified_cumulative": 44,
+        "verified_pct": 91.67
+      },
+      {
+        "phase": "PH-5",
+        "quarter": "Q1 2028",
+        "remaining": 0,
+        "scoped_cumulative": 48,
+        "scoped_pct": 100.0,
+        "verified_cumulative": 48,
+        "verified_pct": 100.0
+      }
+    ],
+    "errors": 0,
+    "gate_matches": [
+      "PH-1 -> PH-2: Requirements baseline CAP-001..CAP-004 approved",
+      "PH-2 -> PH-3: Simulation credibility package accepted by Safety",
+      "PH-3 -> PH-4: HIL fail-operational campaign VC-014..VC-025 signed off",
+      "PH-4 -> PH-5: Closed-course vehicle validation report accepted"
+    ],
+    "gate_mismatches": [],
+    "l2_scoped_once": 48,
+    "l2_total": 48,
+    "open_risks": 13,
+    "phase_cases": {
+      "PH-1": 5,
+      "PH-2": 8,
+      "PH-3": 12,
+      "PH-4": 9,
+      "PH-5": 4
+    },
+    "phase_requirements": {
+      "PH-1": 12,
+      "PH-2": 12,
+      "PH-3": 12,
+      "PH-4": 8,
+      "PH-5": 4
+    },
+    "phases": 5,
+    "quarters": [
+      "Q1 2027",
+      "Q2 2027",
+      "Q3 2027",
+      "Q4 2027",
+      "Q1 2028"
+    ],
+    "risks_by_category": {
+      "operations": 1,
+      "regulatory": 2,
+      "schedule": 3,
+      "supplier": 2,
+      "technical": 5
+    },
+    "top_risk_id": "RSK-06",
+    "top_risk_score": 20
+  },
+  "safety": {
+    "chain_errors": 0,
+    "detection_categories": {
+      "data-integrity": 4,
+      "plausibility": 7,
+      "redundancy": 1,
+      "timing": 14
+    },
+    "detection_mechanism_counts": {
+      "multiple": 24,
+      "single": 2
+    },
+    "detection_warnings": 2,
+    "failure_modes": 26,
+    "margin_errors": 0,
+    "mean_margin_ms": 22340.96,
+    "severity_ge_9": 14,
+    "severity_ge_9_ids": [
+      "FM-001",
+      "FM-002",
+      "FM-004",
+      "FM-005",
+      "FM-006",
+      "FM-007",
+      "FM-009",
+      "FM-010",
+      "FM-012",
+      "FM-013",
+      "FM-015",
+      "FM-016",
+      "FM-022",
+      "FM-026"
+    ],
+    "single_detection_ids": [
+      "FM-016",
+      "FM-022"
+    ],
+    "top_10": [
+      {
+        "detection_rank": 5,
+        "failure_mode": "Localization divergence not detected",
+        "id": "FM-013",
+        "margin_ms": 80,
+        "occurrence": 4,
+        "rpn": 180,
+        "severity": 9
+      },
+      {
+        "detection_rank": 5,
+        "failure_mode": "Vehicle stuck in degraded mode",
+        "id": "FM-018",
+        "margin_ms": 400,
+        "occurrence": 4,
+        "rpn": 160,
+        "severity": 8
+      },
+      {
+        "detection_rank": 4,
+        "failure_mode": "Arbiter raises an exception or hangs",
+        "id": "FM-015",
+        "margin_ms": 150,
+        "occurrence": 3,
+        "rpn": 120,
+        "severity": 10
+      },
+      {
+        "detection_rank": 3,
+        "failure_mode": "Active compute channel stops emitting heartbeat",
+        "id": "FM-001",
+        "margin_ms": 105,
+        "occurrence": 4,
+        "rpn": 108,
+        "severity": 9
+      },
+      {
+        "detection_rank": 4,
+        "failure_mode": "Sensor blindness from obstruction, glare, or weather",
+        "id": "FM-004",
+        "margin_ms": 100,
+        "occurrence": 3,
+        "rpn": 108,
+        "severity": 9
+      },
+      {
+        "detection_rank": 3,
+        "failure_mode": "One brake circuit loses pressure",
+        "id": "FM-005",
+        "margin_ms": 120,
+        "occurrence": 4,
+        "rpn": 108,
+        "severity": 9
+      },
+      {
+        "detection_rank": 4,
+        "failure_mode": "Steering actuator locks at the current angle",
+        "id": "FM-007",
+        "margin_ms": 100,
+        "occurrence": 3,
+        "rpn": 108,
+        "severity": 9
+      },
+      {
+        "detection_rank": 4,
+        "failure_mode": "Backup battery depleted before standstill",
+        "id": "FM-010",
+        "margin_ms": 3000,
+        "occurrence": 3,
+        "rpn": 108,
+        "severity": 9
+      },
+      {
+        "detection_rank": 5,
+        "failure_mode": "Brake actuator stuck off",
+        "id": "FM-006",
+        "margin_ms": 70,
+        "occurrence": 2,
+        "rpn": 100,
+        "severity": 10
+      },
+      {
+        "detection_rank": 4,
+        "failure_mode": "Total localization loss",
+        "id": "FM-014",
+        "margin_ms": 200,
+        "occurrence": 3,
+        "rpn": 96,
+        "severity": 8
+      }
+    ],
+    "top_rpn": 180,
+    "worst_margin": {
+      "detection_latency_ms": 80,
+      "failure_mode": "Brake actuator stuck off",
+      "failure_mode_id": "FM-006",
+      "ftti_ms": 300,
+      "item": "ACT-01 brake actuator",
+      "margin_ms": 70,
+      "reaction_latency_ms": 150
+    }
   },
   "schema_version": 1,
   "traceability": {
@@ -104,5 +341,24 @@
     "total_requirements": 60,
     "unknown_requirement_refs": [],
     "verification_cases": 38
+  },
+  "validation": {
+    "errors": 0,
+    "findings": [
+      {
+        "message": "severity 9 mode has a single detection mechanism: 'Mode freshness counter'",
+        "object_id": "FM-016",
+        "rule_id": "V022",
+        "severity": "WARNING"
+      },
+      {
+        "message": "severity 10 mode has a single detection mechanism: 'Speed interlock'",
+        "object_id": "FM-022",
+        "rule_id": "V022",
+        "severity": "WARNING"
+      }
+    ],
+    "rules": 18,
+    "warnings": 2
   }
 }
