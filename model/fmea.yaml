@@ -1,2 +1,470 @@
-# FMEA rows are authored in step 4.
-failure_modes: []
+# FMEA for the MRM-S. RPN = severity x occurrence x detection_rank.
+# margin_ms = ftti_ms - (detection_latency_ms + reaction_latency_ms); it must be > 0.
+failure_modes:
+  - id: FM-001
+    item: IF-001 primary compute heartbeat
+    failure_mode: Active compute channel stops emitting heartbeat
+    cause: Compute partition crash, scheduler starvation, or Ethernet PHY failure
+    local_effect: Fault Arbiter sees no liveness from the active channel
+    system_effect: Loss of the primary driving channel if not detected
+    severity: 9
+    occurrence: 4
+    detection_rank: 3
+    detection_mechanism: Heartbeat counter; CRC mismatch monitor
+    detection_category: timing
+    detection_latency_ms: 45
+    reaction: Switch to backup partition and command MRM
+    reaction_latency_ms: 100
+    ftti_ms: 250
+    mitigating_requirements: [MRMS-001, MRMS-006, MRMS-014]
+    residual_risk: Detected well inside the 250 ms budget; single-channel loss only.
+
+  - id: FM-002
+    item: IF-001 and IF-002 compute liveness pair
+    failure_mode: Both compute channels fail from a common cause
+    cause: Shared power domain, shared clock, or common software defect
+    local_effect: No healthy partition remains to run the supervisor
+    system_effect: Vehicle has no fail-operational supervisor
+    severity: 10
+    occurrence: 2
+    detection_rank: 4
+    detection_mechanism: Dual-heartbeat cross-check; external watchdog
+    detection_category: timing
+    detection_latency_ms: 50
+    reaction: Platform safe state and independent brake path
+    reaction_latency_ms: 120
+    ftti_ms: 250
+    mitigating_requirements: [MRMS-014, MRMS-015, MRMS-016]
+    residual_risk: Common cause is reduced by power and clock independence, not eliminated.
+
+  - id: FM-003
+    item: IF-007 perception object list
+    failure_mode: Corrupted object list accepted as valid
+    cause: Bus bit flip, software serialization defect, or stale buffer reuse
+    local_effect: Wrong free-space boundary used for stop selection
+    system_effect: Stop location may be in a live lane
+    severity: 8
+    occurrence: 4
+    detection_rank: 2
+    detection_mechanism: CRC-32 frame check; freshness monitor
+    detection_category: data-integrity
+    detection_latency_ms: 20
+    reaction: Reject frame and fall back to last valid free space
+    reaction_latency_ms: 40
+    ftti_ms: 200
+    mitigating_requirements: [MRMS-002, MRMS-006]
+    residual_risk: Two independent checks make silent acceptance unlikely.
+
+  - id: FM-004
+    item: ACT-05 perception sensor set
+    failure_mode: Sensor blindness from obstruction, glare, or weather
+    cause: Mud, direct sun, heavy rain, or failed sensor cluster
+    local_effect: Object list becomes empty or low-confidence
+    system_effect: Cannot confirm a safe stop location
+    severity: 9
+    occurrence: 3
+    detection_rank: 4
+    detection_mechanism: Coverage monitor; image variance monitor
+    detection_category: plausibility
+    detection_latency_ms: 120
+    reaction: Conservative in-lane controlled stop
+    reaction_latency_ms: 180
+    ftti_ms: 400
+    mitigating_requirements: [MRMS-003, MRMS-009]
+    residual_risk: Conservative stop is safe but may block a lane; accepted.
+
+  - id: FM-005
+    item: ACT-01 brake circuit A
+    failure_mode: One brake circuit loses pressure
+    cause: Seal failure, fluid loss, or valve stuck
+    local_effect: Reduced deceleration authority on one circuit
+    system_effect: Stopping distance grows beyond the nominal budget
+    severity: 9
+    occurrence: 4
+    detection_rank: 3
+    detection_mechanism: Brake pressure cross-check; actuator feedback
+    detection_category: plausibility
+    detection_latency_ms: 60
+    reaction: Compensate on circuit B and reduce speed target
+    reaction_latency_ms: 120
+    ftti_ms: 300
+    mitigating_requirements: [MRMS-006, MRMS-011, MRMS-033]
+    residual_risk: Single-circuit loss leaves degraded but sufficient authority.
+
+  - id: FM-006
+    item: ACT-01 brake actuator
+    failure_mode: Brake actuator stuck off
+    cause: Motor drive failure, seized caliper, or command path open circuit
+    local_effect: No brake force from the affected actuator
+    system_effect: MRM cannot reach standstill within the budget
+    severity: 10
+    occurrence: 2
+    detection_rank: 5
+    detection_mechanism: Pressure error monitor; command-versus-feedback check
+    detection_category: plausibility
+    detection_latency_ms: 80
+    reaction: Full authority on the remaining actuator and park brake
+    reaction_latency_ms: 150
+    ftti_ms: 300
+    mitigating_requirements: [MRMS-005, MRMS-011]
+    residual_risk: Worst timing chain at 70 ms margin; supplier monitoring is a top risk.
+
+  - id: FM-007
+    item: ACT-02 steering actuator
+    failure_mode: Steering actuator locks at the current angle
+    cause: Winding short, gear jam, or controller fault
+    local_effect: Lateral control lost in the commanded direction
+    system_effect: MRM deviates from the planned path
+    severity: 9
+    occurrence: 3
+    detection_rank: 4
+    detection_mechanism: Torque and angle residual monitor; dual-winding compare
+    detection_category: plausibility
+    detection_latency_ms: 70
+    reaction: Brake to stop within the current lane
+    reaction_latency_ms: 130
+    ftti_ms: 300
+    mitigating_requirements: [MRMS-010, MRMS-012]
+    residual_risk: In-lane stop may be less desirable but remains bounded.
+
+  - id: FM-008
+    item: IF-005 steering command
+    failure_mode: Steering command corrupted in transit
+    cause: Bus bit flip or connector intermittency
+    local_effect: Actuator receives an angle outside the intended path
+    system_effect: Lateral deviation beyond 0.4 m
+    severity: 8
+    occurrence: 3
+    detection_rank: 3
+    detection_mechanism: CRC and rolling counter; plausibility check
+    detection_category: data-integrity
+    detection_latency_ms: 20
+    reaction: Reject frame and hold last valid angle briefly
+    reaction_latency_ms: 60
+    ftti_ms: 200
+    mitigating_requirements: [MRMS-010, MRMS-016]
+    residual_risk: Frame rejection is fast; repeated corruption escalates to isolation.
+
+  - id: FM-009
+    item: IF-020 primary power rail
+    failure_mode: Primary 48 V rail lost
+    cause: Fuse open, DC-DC failure, or harness damage
+    local_effect: Primary compute and actuation lose main power
+    system_effect: Supervisor must continue on backup rail
+    severity: 10
+    occurrence: 2
+    detection_rank: 3
+    detection_mechanism: Rail voltage monitor; PMIC fault line
+    detection_category: timing
+    detection_latency_ms: 10
+    reaction: Transfer to backup rail and shed non-safety loads
+    reaction_latency_ms: 40
+    ftti_ms: 250
+    mitigating_requirements: [MRMS-013, MRMS-014, MRMS-035]
+    residual_risk: Backup energy is sized for 300 s; mission profile stays inside it.
+
+  - id: FM-010
+    item: ACT-03 backup battery
+    failure_mode: Backup battery depleted before standstill
+    cause: Ageing, cold temperature, or unaccounted load
+    local_effect: No energy to complete the MRM
+    system_effect: Vehicle coasts to a stop without controlled deceleration
+    severity: 9
+    occurrence: 3
+    detection_rank: 4
+    detection_mechanism: State-of-charge estimator; load-dump monitor
+    detection_category: timing
+    detection_latency_ms: 500
+    reaction: Immediate controlled stop and non-safety load shed
+    reaction_latency_ms: 1500
+    ftti_ms: 5000
+    mitigating_requirements: [MRMS-013, MRMS-033]
+    residual_risk: End-of-life capacity margin is verified on the power bench.
+
+  - id: FM-011
+    item: IF-012 teleoperation link
+    failure_mode: TeleGuidance link lost during degraded mode
+    cause: Cellular dead zone, carrier outage, or tunnel
+    local_effect: No remote supervision or guidance
+    system_effect: Degraded mode continues unsupervised until escalation
+    severity: 8
+    occurrence: 5
+    detection_rank: 2
+    detection_mechanism: Link heartbeat; round-trip-time monitor
+    detection_category: timing
+    detection_latency_ms: 1000
+    reaction: Continue autonomous MRM and escalate by secondary path
+    reaction_latency_ms: 500
+    ftti_ms: 2000
+    mitigating_requirements: [MRMS-017, MRMS-020, MRMS-037]
+    residual_risk: Autonomous MRM does not require the link for physical safety.
+
+  - id: FM-012
+    item: IF-013 TeleGuidance command
+    failure_mode: Spoofed or replayed operator command accepted
+    cause: Stolen credential or nonce reuse
+    local_effect: Vehicle receives guidance outside the approved session
+    system_effect: Potential expansion of the safety envelope
+    severity: 9
+    occurrence: 2
+    detection_rank: 3
+    detection_mechanism: Command authentication; envelope check
+    detection_category: data-integrity
+    detection_latency_ms: 100
+    reaction: Reject command and raise a security incident
+    reaction_latency_ms: 200
+    ftti_ms: 500
+    mitigating_requirements: [MRMS-022, MRMS-021]
+    residual_risk: HMAC plus nonce plus envelope keeps authority bounded.
+
+  - id: FM-013
+    item: IF-008 localization pose
+    failure_mode: Localization divergence not detected
+    cause: Map error, GNSS multipath, or one pose stream drifting
+    local_effect: Stop point chosen against a false curb position
+    system_effect: Stop location unsafe or path tracking biased
+    severity: 9
+    occurrence: 4
+    detection_rank: 5
+    detection_mechanism: Redundant pose comparison; IMU consistency check
+    detection_category: redundancy
+    detection_latency_ms: 80
+    reaction: Reject divergent stream and stop conservatively
+    reaction_latency_ms: 140
+    ftti_ms: 300
+    mitigating_requirements: [MRMS-003, MRMS-012, MRMS-038]
+    residual_risk: Top RPN item; urban-canyon false negatives are a named open risk.
+
+  - id: FM-014
+    item: ACT-05 localization stack
+    failure_mode: Total localization loss
+    cause: GNSS outage plus map mismatch plus IMU fault
+    local_effect: No trusted pose available
+    system_effect: Cannot select a curb-relative stop point
+    severity: 8
+    occurrence: 3
+    detection_rank: 4
+    detection_mechanism: Pose timeout monitor; map-matching residual
+    detection_category: timing
+    detection_latency_ms: 100
+    reaction: Controlled stop in the current lane
+    reaction_latency_ms: 200
+    ftti_ms: 500
+    mitigating_requirements: [MRMS-003, MRMS-009]
+    residual_risk: Stop remains safe for the rider even if operationally disruptive.
+
+  - id: FM-015
+    item: Fault Arbiter software
+    failure_mode: Arbiter raises an exception or hangs
+    cause: Software defect, stack overflow, or corrupted state
+    local_effect: No mode decision is produced
+    system_effect: MRM never starts
+    severity: 10
+    occurrence: 3
+    detection_rank: 4
+    detection_mechanism: Watchdog; runtime assertion monitor
+    detection_category: timing
+    detection_latency_ms: 20
+    reaction: Backup partition restarts the arbiter and commands MRM
+    reaction_latency_ms: 80
+    ftti_ms: 250
+    mitigating_requirements: [MRMS-005, MRMS-008, MRMS-015]
+    residual_risk: Two mechanisms and partition diversity reduce the systematic risk.
+
+  - id: FM-016
+    item: Degraded Mode Selector output
+    failure_mode: Stale degraded-mode output is consumed
+    cause: Shared buffer not refreshed after failover
+    local_effect: Downstream blocks act on an old mode
+    system_effect: Wrong maneuver for the actual fault
+    severity: 9
+    occurrence: 2
+    detection_rank: 3
+    detection_mechanism: Mode freshness counter
+    detection_category: timing
+    detection_latency_ms: 30
+    reaction: Reject stale mode and re-run selection
+    reaction_latency_ms: 90
+    ftti_ms: 250
+    mitigating_requirements: [MRMS-005, MRMS-006]
+    residual_risk: Single detection mechanism is flagged by V022; add an end-to-end CRC.
+
+  - id: FM-017
+    item: Fault Arbiter input quorum
+    failure_mode: Spurious MRM triggered without a validated fault
+    cause: Noisy sensor, single-frame glitch, or marginal threshold
+    local_effect: Vehicle stops when it did not need to
+    system_effect: Unnecessary stop in live traffic
+    severity: 7
+    occurrence: 5
+    detection_rank: 2
+    detection_mechanism: Fault validation quorum; debounce timer
+    detection_category: plausibility
+    detection_latency_ms: 40
+    reaction: Withdraw MRM if not yet committed; otherwise complete it
+    reaction_latency_ms: 100
+    ftti_ms: 300
+    mitigating_requirements: [MRMS-007, MRMS-005]
+    residual_risk: Nuisance rate is measured in the 5,000,000 km simulation campaign.
+
+  - id: FM-018
+    item: Degraded mode state machine
+    failure_mode: Vehicle stuck in degraded mode
+    cause: Recovery condition never satisfied or mode transition lost
+    local_effect: No progress toward MRC or recovery
+    system_effect: Vehicle remains degraded indefinitely
+    severity: 8
+    occurrence: 4
+    detection_rank: 5
+    detection_mechanism: Recovery watchdog; mode-progress monitor
+    detection_category: timing
+    detection_latency_ms: 200
+    reaction: Force MRM completion and escalate to Operations
+    reaction_latency_ms: 400
+    ftti_ms: 1000
+    mitigating_requirements: [MRMS-005, MRMS-008, MRMS-040]
+    residual_risk: Progress monitor is a liveness check, not a safety function.
+
+  - id: FM-019
+    item: IF-012 and IF-014 notification path
+    failure_mode: Operations notification never delivered
+    cause: Broker outage, credential expiry, or cellular loss
+    local_effect: No incident opened at Operations
+    system_effect: Rider and rescue response delayed
+    severity: 8
+    occurrence: 4
+    detection_rank: 2
+    detection_mechanism: Delivery receipt timeout; redundant broker
+    detection_category: timing
+    detection_latency_ms: 500
+    reaction: Retry and fail over to the secondary broker
+    reaction_latency_ms: 400
+    ftti_ms: 2000
+    mitigating_requirements: [MRMS-017, MRMS-020]
+    residual_risk: Local autonomous MRM is unaffected by notification loss.
+
+  - id: FM-020
+    item: ACT-04 in-cabin HMI
+    failure_mode: Rider display freezes
+    cause: HMI application crash or display power loss
+    local_effect: Rider sees no safety message
+    system_effect: Rider is uninformed during the event
+    severity: 8
+    occurrence: 3
+    detection_rank: 3
+    detection_mechanism: HMI heartbeat; frame counter
+    detection_category: timing
+    detection_latency_ms: 200
+    reaction: Audio fallback and rider app notification
+    reaction_latency_ms: 300
+    ftti_ms: 1000
+    mitigating_requirements: [MRMS-029, MRMS-030, MRMS-032]
+    residual_risk: Two independent rider channels are required by design.
+
+  - id: FM-021
+    item: IF-016 rider voice channel
+    failure_mode: Rider voice channel unavailable
+    cause: SIP registration failure or audio route fault
+    local_effect: Rider cannot speak to Operations
+    system_effect: Rider cannot report injury or obstruction
+    severity: 7
+    occurrence: 4
+    detection_rank: 3
+    detection_mechanism: SIP registration monitor; jitter buffer alarm
+    detection_category: timing
+    detection_latency_ms: 500
+    reaction: Fall back to text chat and app call
+    reaction_latency_ms: 1000
+    ftti_ms: 3000
+    mitigating_requirements: [MRMS-030, MRMS-037]
+    residual_risk: Text fallback keeps a two-way channel available.
+
+  - id: FM-022
+    item: Door unlock interlock
+    failure_mode: Door unlocks while the vehicle is moving
+    cause: Interlock bypass or wheel-speed signal fault
+    local_effect: Occupant can open a door at speed
+    system_effect: Catastrophic rider injury risk
+    severity: 10
+    occurrence: 1
+    detection_rank: 2
+    detection_mechanism: Speed interlock
+    detection_category: plausibility
+    detection_latency_ms: 10
+    reaction: Re-lock and inhibit unlock until standstill
+    reaction_latency_ms: 40
+    ftti_ms: 200
+    mitigating_requirements: [MRMS-034, MRMS-033]
+    residual_risk: Single detection mechanism is flagged by V022; add redundant wheel-speed plausibility.
+
+  - id: FM-023
+    item: Evidence logger storage
+    failure_mode: Evidence log corrupted
+    cause: Storage media fault or torn write
+    local_effect: Records unreadable or unverifiable
+    system_effect: Incident cannot be reconstructed
+    severity: 6
+    occurrence: 3
+    detection_rank: 4
+    detection_mechanism: Hash-chain verification; write CRC
+    detection_category: data-integrity
+    detection_latency_ms: 1000
+    reaction: Restore from the mirrored partition and flag the gap
+    reaction_latency_ms: 2000
+    ftti_ms: 60000
+    mitigating_requirements: [MRMS-041, MRMS-042]
+    residual_risk: Evidence loss is an audit risk, not a physical safety risk.
+
+  - id: FM-024
+    item: Evidence logger capacity
+    failure_mode: Evidence storage exhausted before retention expires
+    cause: Under-sized store or unexpected event volume
+    local_effect: New records dropped
+    system_effect: Homologation evidence incomplete
+    severity: 5
+    occurrence: 4
+    detection_rank: 2
+    detection_mechanism: Capacity watermark; retention policy audit
+    detection_category: timing
+    detection_latency_ms: 60000
+    reaction: Page Fleet Ops and extend the store
+    reaction_latency_ms: 30000
+    ftti_ms: 600000
+    mitigating_requirements: [MRMS-043, MRMS-044]
+    residual_risk: Capacity is sized for the 90-day worst case and monitored.
+
+  - id: FM-025
+    item: IF-015 rescue handoff
+    failure_mode: Rescue handoff packet lost
+    cause: gRPC failure and SMS fallback delay
+    local_effect: Field Rescue does not receive the packet
+    system_effect: Rescue response delayed after standstill
+    severity: 7
+    occurrence: 4
+    detection_rank: 2
+    detection_mechanism: ACK timeout; store-and-forward retry
+    detection_category: timing
+    detection_latency_ms: 1000
+    reaction: Retry, re-escalate, and call the rescue desk
+    reaction_latency_ms: 1000
+    ftti_ms: 5000
+    mitigating_requirements: [MRMS-037, MRMS-039, MRMS-040]
+    residual_risk: Physical safety is already achieved at standstill.
+
+  - id: FM-026
+    item: Park brake
+    failure_mode: Park brake fails to engage after standstill
+    cause: Actuator fault, control path failure, or engagement sensor fault
+    local_effect: Vehicle can creep after the MRM completes
+    system_effect: Minimal risk condition is not sustained
+    severity: 9
+    occurrence: 2
+    detection_rank: 3
+    detection_mechanism: Engagement confirmation; wheel-speed creep check
+    detection_category: plausibility
+    detection_latency_ms: 40
+    reaction: Hold service brake and re-command park brake
+    reaction_latency_ms: 200
+    ftti_ms: 2000
+    mitigating_requirements: [MRMS-033, MRMS-034]
+    residual_risk: Service brake hold is a secondary barrier with thermal limits.
