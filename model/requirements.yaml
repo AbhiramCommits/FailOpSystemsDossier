@@ -1,2 +1,1016 @@
-# Requirements are authored in step 2.
-requirements: []
+# Requirement decomposition: CAP-001..CAP-004 -> SYS-001..SYS-012 -> MRMS-001..MRMS-048.
+# Every L2 requirement carries a numeric fit criterion and a verification method.
+requirements:
+  # ---------------------------------------------------------------------------
+  # L1 system requirements
+  # ---------------------------------------------------------------------------
+  - id: SYS-001
+    title: Detect loss of a primary driving channel
+    text: >-
+      The MRM-S shall detect loss of any primary driving channel or validated
+      sensor path within the fault tolerant time interval allocated to that path.
+    parent: CAP-001
+    level: L1
+    rationale: >-
+      Detection is the entry condition for every fail-operational behavior; a
+      missed detection converts a recoverable single fault into a hazardous event.
+    verification_method: hil
+    owner_discipline: Safety
+    asil: D
+    interfaces: [IF-001, IF-007, IF-008, IF-010, IF-020]
+    status: baselined
+    fit_criterion: "Fault detection completes within the 250 ms FTTI for every FMEA mode with severity >= 7."
+
+  - id: SYS-002
+    title: Decide and command the minimal risk maneuver
+    text: >-
+      The MRM-S shall select a degraded mode and command a minimal risk maneuver
+      without driver intervention after a validated fault.
+    parent: CAP-001
+    level: L1
+    rationale: >-
+      The supervisor owns the decision authority that converts detection into a
+      deterministic, bounded vehicle response.
+    verification_method: hil
+    owner_discipline: Safety
+    asil: D
+    interfaces: [IF-003, IF-005, IF-010, IF-011]
+    status: baselined
+    fit_criterion: "Fault-to-MRM-command latency <= 250 ms at the 95th percentile over 1,000 injected faults."
+
+  - id: SYS-003
+    title: Control the vehicle to a minimal risk condition
+    text: >-
+      The MRM-S shall constrain and track a stop trajectory that reaches a
+      minimal risk condition inside the lateral, longitudinal and jerk budgets.
+    parent: CAP-001
+    level: L1
+    rationale: >-
+      A safe decision is insufficient if execution departs the planned path or
+      exceeds occupant tolerance.
+    verification_method: vehicle
+    owner_discipline: Vehicle
+    asil: D
+    interfaces: [IF-003, IF-004, IF-005, IF-006, IF-009, IF-022]
+    status: baselined
+    fit_criterion: "Lateral deviation <= 0.4 m, standstill within 150 m, and jerk <= 2.5 m/s^3."
+
+  - id: SYS-004
+    title: Remain fail-operational under power or compute loss
+    text: >-
+      The MRM-S shall continue to execute the minimal risk maneuver on redundant
+      power and compute after the loss of a primary rail or compute partition.
+    parent: CAP-001
+    level: L1
+    rationale: >-
+      The redundant platform is the mechanism that makes a single-point failure
+      survivable rather than merely detectable.
+    verification_method: bench
+    owner_discipline: Safety
+    asil: D
+    interfaces: [IF-001, IF-002, IF-020]
+    status: baselined
+    fit_criterion: "At least 300 s of backup operation and compute failover <= 100 ms."
+
+  - id: SYS-005
+    title: Notify Operations of degraded-mode entry
+    text: >-
+      The MRM-S shall notify TeleGuidance and Fleet Operations of degraded-mode
+      entry with enough context to supervise the event.
+    parent: CAP-002
+    level: L1
+    rationale: >-
+      Remote supervision is the operational mitigation for an autonomous vehicle
+      that cannot complete its mission.
+    verification_method: simulation
+    owner_discipline: Operations
+    asil: B
+    interfaces: [IF-012, IF-014]
+    status: baselined
+    fit_criterion: "TeleGuidance notified within 2 s at the 99th percentile with all required context fields."
+
+  - id: SYS-006
+    title: Provide a supervisable state and command channel
+    text: >-
+      The MRM-S shall expose a live operational state and accept only bounded,
+      authenticated TeleGuidance constraints.
+    parent: CAP-002
+    level: L1
+    rationale: >-
+      Supervision without a usable state view or a safe command path is not
+      supervision; both directions of the link must be bounded.
+    verification_method: hil
+    owner_discipline: Operations
+    asil: B
+    interfaces: [IF-012, IF-013, IF-021]
+    status: baselined
+    fit_criterion: "Operator view <= 500 ms glass-to-glass and command acceptance <= 500 ms at the 99th percentile."
+
+  - id: SYS-007
+    title: Escalate unresolved degraded states
+    text: >-
+      The MRM-S shall escalate an unresolved degraded state to Fleet Ops and
+      Field Rescue when the vehicle cannot recover on its own.
+    parent: CAP-002
+    level: L1
+    rationale: >-
+      Escalation is the transition from remote supervision to physical
+      intervention and must not depend on an operator noticing a timer.
+    verification_method: simulation
+    owner_discipline: Operations
+    asil: B
+    interfaces: [IF-014, IF-015, IF-024]
+    status: baselined
+    fit_criterion: "Escalation at 60 s and rescue dispatch within 3 s with position error <= 5 m."
+
+  - id: SYS-008
+    title: Inform and connect the rider
+    text: >-
+      The MRM-S shall inform the rider of the degraded state and maintain a
+      two-way communication path from fault onset through rescue.
+    parent: CAP-003
+    level: L1
+    rationale: >-
+      An uninformed occupant is a safety risk during egress and a trust risk for
+      the operating entity.
+    verification_method: hil
+    owner_discipline: Operations
+    asil: B
+    interfaces: [IF-016, IF-017, IF-018]
+    status: baselined
+    fit_criterion: "Rider message within 1 s and voice or text session within 5 s at 99% availability."
+
+  - id: SYS-009
+    title: Stop safely and enable egress
+    text: >-
+      The MRM-S shall hold the vehicle at standstill, unlock doors only when
+      stationary and safe, and preserve the egress corridor.
+    parent: CAP-003
+    level: L1
+    rationale: >-
+      The minimal risk condition is only minimal if the occupant can leave the
+      vehicle without entering a live traffic lane.
+    verification_method: vehicle
+    owner_discipline: Vehicle
+    asil: D
+    interfaces: [IF-003, IF-004, IF-007, IF-016, IF-022]
+    status: baselined
+    fit_criterion: "Park brake within 2 s, 0 unlocks above 0.5 km/h, and curbside clearance >= 0.8 m."
+
+  - id: SYS-010
+    title: Hand off responsibility to Field Rescue
+    text: >-
+      The MRM-S shall hand off responsibility to Field Rescue with a complete,
+      accurate state packet and keep the channel alive until acknowledgment.
+    parent: CAP-003
+    level: L1
+    rationale: >-
+      The fail-operational claim ends at a safe handoff, not at standstill; the
+      receiving crew needs authoritative state.
+    verification_method: vehicle
+    owner_discipline: Operations
+    asil: B
+    interfaces: [IF-008, IF-015, IF-024]
+    status: baselined
+    fit_criterion: "Handoff within 1 s, 12 required fields, and position error <= 2 m at the 95th percentile."
+
+  - id: SYS-011
+    title: Record tamper-evident evidence
+    text: >-
+      The MRM-S shall record every fault, mode transition, operator action and
+      MRM trajectory in a tamper-evident evidence log.
+    parent: CAP-004
+    level: L1
+    rationale: >-
+      An unrecorded fail-operational event cannot be reconstructed, defended, or
+      used to improve the fleet.
+    verification_method: bench
+    owner_discipline: Safety
+    asil: B
+    interfaces: [IF-001, IF-010, IF-013, IF-016]
+    status: baselined
+    fit_criterion: "100% of events recorded with <= 1 ms timestamp error and a verifiable hash chain."
+
+  - id: SYS-012
+    title: Produce the homologation evidence package
+    text: >-
+      The MRM-S programme shall produce a complete, reproducible, signed evidence
+      package that traces every L2 requirement to filed verification evidence.
+    parent: CAP-004
+    level: L1
+    rationale: >-
+      The fail-operational claim is only usable if an authority can audit it
+      without reconstructing the programme from emails.
+    verification_method: analysis
+    owner_discipline: Homologation
+    asil: B
+    interfaces: [IF-019]
+    status: baselined
+    fit_criterion: "100% of 48 L2 requirements traced in <= 10 min and every bundle signature verifies."
+
+  # ---------------------------------------------------------------------------
+  # L2 subsystem requirements
+  # ---------------------------------------------------------------------------
+  - id: MRMS-001
+    title: Detect primary compute heartbeat loss
+    text: >-
+      The MRM-S shall detect loss of the active primary compute channel when the
+      IF-001 heartbeat gap reaches 40 ms and latch the fault within 60 ms.
+    parent: SYS-001
+    level: L2
+    rationale: >-
+      A silent compute failure is the most probable single-point channel loss;
+      the FTTI budget allocates 60 ms to detection.
+    verification_method: hil
+    owner_discipline: Autonomy
+    asil: D
+    interfaces: [IF-001, IF-010]
+    status: baselined
+    fit_criterion: "Heartbeat gap >= 40 ms detected and latched within 60 ms over 500 injected losses."
+
+  - id: MRMS-002
+    title: Reject corrupt or stale perception frames
+    text: >-
+      The MRM-S shall reject perception object lists that fail CRC-32 or are
+      older than 150 ms before using them for stop-location selection.
+    parent: SYS-001
+    level: L2
+    rationale: >-
+      A corrupted free-space boundary can select an unsafe stop location even
+      when every other channel is healthy.
+    verification_method: bench
+    owner_discipline: Autonomy
+    asil: C
+    interfaces: [IF-007]
+    status: baselined
+    fit_criterion: "100% of 10,000 corrupted frames rejected and 100% of frames older than 150 ms discarded."
+
+  - id: MRMS-003
+    title: Detect redundant localization divergence
+    text: >-
+      The MRM-S shall compare redundant pose streams and raise a fault when their
+      lateral separation exceeds 0.3 m for two consecutive frames.
+    parent: SYS-001
+    level: L2
+    rationale: >-
+      Localization divergence is a silent failure: both streams look plausible
+      while the selected pose drifts.
+    verification_method: simulation
+    owner_discipline: Autonomy
+    asil: D
+    interfaces: [IF-008]
+    status: baselined
+    fit_criterion: "Lateral divergence >= 0.3 m detected within 120 ms in 1,000 simulated runs."
+
+  - id: MRMS-004
+    title: Publish per-channel liveness aggregate
+    text: >-
+      The MRM-S shall publish a per-channel liveness aggregate to the platform
+      health monitor every 50 ms and report itself alive on IF-002.
+    parent: SYS-001
+    level: L2
+    rationale: >-
+      The platform must be able to isolate a hung supervisor as well as the
+      supervisor isolating a hung platform.
+    verification_method: hil
+    owner_discipline: Autonomy
+    asil: C
+    interfaces: [IF-010, IF-002]
+    status: baselined
+    fit_criterion: "Health aggregate published every 50 ms +/- 5 ms with 0 missed cycles in a 1 h HIL run."
+
+  - id: MRMS-005
+    title: Select degraded mode after a validated fault
+    text: >-
+      The MRM-S shall select exactly one degraded mode within 40 ms of a fault
+      latch, using the validated health aggregate as the only input.
+    parent: SYS-002
+    level: L2
+    rationale: >-
+      Mode selection is the decision point; ambiguity or delay here invalidates
+      the downstream timing budget.
+    verification_method: hil
+    owner_discipline: Safety
+    asil: D
+    interfaces: [IF-010, IF-011]
+    status: baselined
+    fit_criterion: "Degraded-mode selection <= 40 ms at the 95th percentile over 1,000 injected faults."
+
+  - id: MRMS-006
+    title: Command the minimal risk maneuver
+    text: >-
+      The MRM-S shall issue the first MRM command on IF-003 and IF-005 within
+      the end-to-end fault-to-command budget.
+    parent: SYS-002
+    level: L2
+    rationale: >-
+      The claim is measured at the actuator command, not at an internal event.
+    verification_method: hil
+    owner_discipline: Safety
+    asil: D
+    interfaces: [IF-003, IF-005]
+    status: baselined
+    fit_criterion: "Fault-to-MRM-command latency <= 250 ms at the 95th percentile over 1,000 injected faults."
+
+  - id: MRMS-007
+    title: Suppress spurious MRM triggers
+    text: >-
+      The MRM-S shall require fault quorum and a debounce interval before
+      committing to an MRM, so that a single noisy signal cannot trigger one.
+    parent: SYS-002
+    level: L2
+    rationale: >-
+      Spurious MRMs create their own hazard by stopping in live traffic and
+      eroding rider and operator trust.
+    verification_method: simulation
+    owner_discipline: Safety
+    asil: C
+    interfaces: [IF-010, IF-011]
+    status: baselined
+    fit_criterion: "False MRM rate <= 1 per 1,000,000 km over 5,000,000 simulated fleet km."
+
+  - id: MRMS-008
+    title: Arbitrate simultaneous faults deterministically
+    text: >-
+      The MRM-S shall resolve simultaneous validated faults with a fixed
+      priority order and record the losing faults without changing the outcome.
+    parent: SYS-002
+    level: L2
+    rationale: >-
+      Dual-fault permutations must not produce nondeterministic behavior that
+      cannot be reproduced in review.
+    verification_method: bench
+    owner_discipline: Safety
+    asil: D
+    interfaces: [IF-010, IF-011]
+    status: baselined
+    fit_criterion: "Deterministic priority resolution in 10,000 randomized dual-fault permutations with worst-case 15 ms."
+
+  - id: MRMS-009
+    title: Generate a constrained stop trajectory
+    text: >-
+      The MRM-S shall clip the nominal planner trajectory into a feasible stop
+      trajectory within 100 ms, respecting deceleration and curvature limits.
+    parent: SYS-003
+    level: L2
+    rationale: >-
+      Reusing the nominal path when it is safe avoids unnecessary swerving;
+      clipping keeps the result inside the actuator envelope.
+    verification_method: simulation
+    owner_discipline: Vehicle
+    asil: D
+    interfaces: [IF-009, IF-007]
+    status: baselined
+    fit_criterion: "Trajectory generated within 100 ms with commanded deceleration <= 3.0 m/s^2."
+
+  - id: MRMS-010
+    title: Track the MRM path within the lateral budget
+    text: >-
+      The MRM-S shall command steering through IF-005 so that the vehicle stays
+      within 0.4 m laterally of the planned MRM path.
+    parent: SYS-003
+    level: L2
+    rationale: >-
+      Lateral deviation is the direct measure of whether the constrained path is
+      actually being followed.
+    verification_method: vehicle
+    owner_discipline: Vehicle
+    asil: D
+    interfaces: [IF-005, IF-006, IF-022]
+    status: baselined
+    fit_criterion: "Lateral deviation during MRM <= 0.4 m from the planned path over 200 closed-course runs."
+
+  - id: MRMS-011
+    title: Stop within the longitudinal budget
+    text: >-
+      The MRM-S shall bring the vehicle to standstill within 150 m of fault onset
+      from 50 km/h while limiting jerk.
+    parent: SYS-003
+    level: L2
+    rationale: >-
+      Stopping distance determines whether a safe stop location exists at all
+      and bounds the time the rider spends in a degraded state.
+    verification_method: vehicle
+    owner_discipline: Vehicle
+    asil: D
+    interfaces: [IF-003, IF-004, IF-022]
+    status: baselined
+    fit_criterion: "Standstill within 150 m from 50 km/h with jerk <= 2.5 m/s^3 over 200 runs."
+
+  - id: MRMS-012
+    title: Select a safe stop location
+    text: >-
+      The MRM-S shall choose a stop point that remains at least 3.0 m clear of
+      the nearest live lane in the current object list.
+    parent: SYS-003
+    level: L2
+    rationale: >-
+      A stop in a live lane is not a minimal risk condition; location selection
+      is a distinct safety decision from path tracking.
+    verification_method: simulation
+    owner_discipline: Vehicle
+    asil: C
+    interfaces: [IF-007, IF-008, IF-009]
+    status: baselined
+    fit_criterion: "Clearance from the live lane >= 3.0 m in 95% of 2,000 synthetic scenes."
+
+  - id: MRMS-013
+    title: Operate on the backup power rail
+    text: >-
+      The MRM-S shall continue operating for at least 5 minutes on the 48 V
+      backup rail after the primary rail is lost.
+    parent: SYS-004
+    level: L2
+    rationale: >-
+      The usable backup energy defines the maximum time available to reach a
+      minimal risk condition.
+    verification_method: bench
+    owner_discipline: Safety
+    asil: D
+    interfaces: [IF-020, IF-001]
+    status: baselined
+    fit_criterion: "Continuous operation for >= 300 s on the 48 V backup rail at 25 C."
+
+  - id: MRMS-014
+    title: Fail over between compute channels
+    text: >-
+      The MRM-S shall fail over from the primary to the backup compute partition
+      within 100 ms without dropping an MRM command.
+    parent: SYS-004
+    level: L2
+    rationale: >-
+      Detection without a working failover still leaves the vehicle without a
+      supervisor.
+    verification_method: hil
+    owner_discipline: Safety
+    asil: D
+    interfaces: [IF-001, IF-002]
+    status: baselined
+    fit_criterion: "Compute failover <= 100 ms with 0 lost MRM commands across 300 trials."
+
+  - id: MRMS-015
+    title: Eliminate single points in the safety mechanism set
+    text: >-
+      The MRM-S shall demonstrate through FMEDA that its safety mechanisms
+      contain no single point of failure for the fail-operational claim.
+    parent: SYS-004
+    level: L2
+    rationale: >-
+      Redundancy claims are only credible when the mechanisms that switch to the
+      redundant channel are themselves analyzed.
+    verification_method: analysis
+    owner_discipline: Safety
+    asil: D
+    interfaces: [IF-002, IF-020]
+    status: baselined
+    fit_criterion: "FMEDA reports 0 single points across 12 safety mechanisms and >= 99% diagnostic coverage."
+
+  - id: MRMS-016
+    title: Isolate a failed compute partition
+    text: >-
+      The MRM-S shall isolate a failed compute partition within 50 ms so that
+      faults cannot propagate to the healthy channel.
+    parent: SYS-004
+    level: L2
+    rationale: >-
+      A failed partition that remains on the bus can corrupt the redundant
+      channel and defeat the redundancy.
+    verification_method: bench
+    owner_discipline: Safety
+    asil: C
+    interfaces: [IF-001, IF-002]
+    status: baselined
+    fit_criterion: "Partition isolation <= 50 ms with no fault propagation in 500 injection trials."
+
+  - id: MRMS-017
+    title: Notify TeleGuidance of degraded-mode entry
+    text: >-
+      The MRM-S shall notify TeleGuidance on IF-012 within 2 s of entering
+      degraded mode.
+    parent: SYS-005
+    level: L2
+    rationale: >-
+      The 2 s bound is the interval in which a remote operator can still
+      influence the stop decision.
+    verification_method: simulation
+    owner_discipline: Operations
+    asil: B
+    interfaces: [IF-012]
+    status: baselined
+    fit_criterion: "TeleGuidance notified within 2 s of degraded-mode entry at the 99th percentile."
+
+  - id: MRMS-018
+    title: Stream degraded state to Operations
+    text: >-
+      The MRM-S shall stream degraded-mode state to Operations at 10 Hz with
+      bounded message loss.
+    parent: SYS-005
+    level: L2
+    rationale: >-
+      A notification without a live state feed leaves the operator supervising a
+      snapshot.
+    verification_method: hil
+    owner_discipline: Operations
+    asil: B
+    interfaces: [IF-012]
+    status: baselined
+    fit_criterion: "State updates >= 10 Hz with <= 1% dropped messages over an 8 h run."
+
+  - id: MRMS-019
+    title: Include actionable context in the notification
+    text: >-
+      The MRM-S shall include fault code, pose, planned stop, rider count and
+      severity in every Operations notification.
+    parent: SYS-005
+    level: L2
+    rationale: >-
+      An operator who must ask follow-up questions has already consumed the
+      latency budget.
+    verification_method: simulation
+    owner_discipline: Operations
+    asil: B
+    interfaces: [IF-012, IF-008]
+    status: baselined
+    fit_criterion: "100% of 500 notifications contain fault code, pose, stop plan, rider count and severity."
+
+  - id: MRMS-020
+    title: Fail over the Operations notification path
+    text: >-
+      The MRM-S shall retry and fail over the Operations notification path so
+      that a single transport failure does not lose the incident.
+    parent: SYS-005
+    level: L2
+    rationale: >-
+      Cellular links fail precisely when the vehicle is in an incident.
+    verification_method: hil
+    owner_discipline: Operations
+    asil: B
+    interfaces: [IF-012, IF-014]
+    status: baselined
+    fit_criterion: "Three retries within 900 ms and >= 99.9% delivery over 10,000 sends."
+
+  - id: MRMS-021
+    title: Accept constrained TeleGuidance updates
+    text: >-
+      The MRM-S shall validate and acknowledge a TeleGuidance constraint update
+      on IF-013 within 500 ms.
+    parent: SYS-006
+    level: L2
+    rationale: >-
+      Operators need feedback that their guidance was accepted, within the same
+      order of magnitude as the stop decision.
+    verification_method: hil
+    owner_discipline: Operations
+    asil: B
+    interfaces: [IF-013]
+    status: baselined
+    fit_criterion: "Accepted and acknowledged within 500 ms at the 99th percentile over 1,000 commands."
+
+  - id: MRMS-022
+    title: Reject out-of-envelope operator commands
+    text: >-
+      The MRM-S shall reject TeleGuidance commands that exceed the safe envelope
+      or fail authentication, and shall never forward them to actuators.
+    parent: SYS-006
+    level: L2
+    rationale: >-
+      Human authority must not be able to expand the safety envelope during an
+      emergency.
+    verification_method: bench
+    owner_discipline: Operations
+    asil: C
+    interfaces: [IF-013]
+    status: baselined
+    fit_criterion: "100% of 2,000 out-of-envelope commands rejected with 0 accepted."
+
+  - id: MRMS-023
+    title: Audit operator interventions
+    text: >-
+      The MRM-S shall log every accepted, rejected or superseded operator action
+      with at least 100 ms resolution.
+    parent: SYS-006
+    level: L2
+    rationale: >-
+      Intervention auditability is required to reconstruct the human contribution
+      to the event.
+    verification_method: bench
+    owner_discipline: Operations
+    asil: A
+    interfaces: [IF-013]
+    status: reviewed
+    fit_criterion: "Intervention log resolution <= 100 ms with 0 gaps in a 24 h replay."
+
+  - id: MRMS-024
+    title: Provide a low-latency operator view
+    text: >-
+      The MRM-S shall deliver state and cabin video to TeleGuidance with
+      glass-to-glass latency of at most 500 ms.
+    parent: SYS-006
+    level: L2
+    rationale: >-
+      Operator guidance is only safe when the view is current enough to reason
+      about the next few hundred milliseconds.
+    verification_method: hil
+    owner_discipline: Operations
+    asil: B
+    interfaces: [IF-012, IF-021]
+    status: reviewed
+    fit_criterion: "Glass-to-glass latency <= 500 ms at the 95th percentile over a 2 h run."
+
+  - id: MRMS-025
+    title: Escalate an unresolved degraded state
+    text: >-
+      The MRM-S shall escalate to Fleet Ops if the vehicle remains in degraded
+      mode for 60 s without recovery or a committed stop.
+    parent: SYS-007
+    level: L2
+    rationale: >-
+      Escalation is time-based and must not rely on an operator noticing a stuck
+      state.
+    verification_method: simulation
+    owner_discipline: Operations
+    asil: B
+    interfaces: [IF-014, IF-015]
+    status: reviewed
+    fit_criterion: "Escalation raised at 60 s +/- 5 s in 100 trials."
+
+  - id: MRMS-026
+    title: Dispatch Field Rescue
+    text: >-
+      The MRM-S shall send a Field Rescue dispatch request within 3 s of the
+      escalation trigger, including a position accurate to 5 m.
+    parent: SYS-007
+    level: L2
+    rationale: >-
+      Physical intervention is the last line of the fail-operational claim.
+    verification_method: simulation
+    owner_discipline: Operations
+    asil: B
+    interfaces: [IF-015]
+    status: reviewed
+    fit_criterion: "Dispatch request <= 3 s after trigger with position error <= 5 m."
+
+  - id: MRMS-027
+    title: Re-escalate when rescue does not acknowledge
+    text: >-
+      The MRM-S shall re-escalate when Field Rescue has not acknowledged the
+      handoff within 120 s.
+    parent: SYS-007
+    level: L2
+    rationale: >-
+      A dispatch that is never acknowledged is not a handoff.
+    verification_method: simulation
+    owner_discipline: Operations
+    asil: B
+    interfaces: [IF-015, IF-024]
+    status: reviewed
+    fit_criterion: "Re-escalation <= 120 s with 100% detection across 50 trials."
+
+  - id: MRMS-028
+    title: Export a Fleet Ops case timeline
+    text: >-
+      The MRM-S shall export a complete incident case timeline to Fleet Ops on
+      request.
+    parent: SYS-007
+    level: L2
+    rationale: >-
+      Operations needs the same timeline the engineers use, without a separate
+      reconstruction.
+    verification_method: analysis
+    owner_discipline: Operations
+    asil: QM
+    interfaces: [IF-014]
+    status: reviewed
+    fit_criterion: "A 500-event case exports in <= 30 s."
+
+  - id: MRMS-029
+    title: Display the rider safety message
+    text: >-
+      The MRM-S shall display a localized rider safety message within 1 s of
+      degraded-mode entry.
+    parent: SYS-008
+    level: L2
+    rationale: >-
+      The first second sets the rider's response; silence reads as a malfunction.
+    verification_method: bench
+    owner_discipline: Vehicle
+    asil: B
+    interfaces: [IF-016, IF-017]
+    status: reviewed
+    fit_criterion: "Safety message displayed within 1 s at the 99th percentile over 500 events."
+
+  - id: MRMS-030
+    title: Provide two-way rider communication
+    text: >-
+      The MRM-S shall establish a two-way voice or text session between the rider
+      and Operations within 5 s of degraded-mode entry.
+    parent: SYS-008
+    level: L2
+    rationale: >-
+      Communication is the rider's mechanism to report injury or obstruction that
+      no sensor sees.
+    verification_method: hil
+    owner_discipline: Operations
+    asil: B
+    interfaces: [IF-016, IF-017, IF-018]
+    status: reviewed
+    fit_criterion: "Voice or text session established within 5 s with >= 99% availability over 100 trials."
+
+  - id: MRMS-031
+    title: Sequence egress instructions before unlock
+    text: >-
+      The MRM-S shall play or display egress instructions for at least 2 s before
+      commanding any door unlock.
+    parent: SYS-008
+    level: L2
+    rationale: >-
+      An occupant who opens a door without instruction can step into traffic.
+    verification_method: simulation
+    owner_discipline: Operations
+    asil: B
+    interfaces: [IF-016, IF-018]
+    status: reviewed
+    fit_criterion: "Egress instructions played for >= 2 s before unlock in 100% of 200 events."
+
+  - id: MRMS-032
+    title: Keep the rider app informed
+    text: >-
+      The MRM-S shall send the first rider app status within 2 s and refresh it
+      at 1 Hz or better for the duration of the MRM.
+    parent: SYS-008
+    level: L2
+    rationale: >-
+      The rider's own device is the channel that survives a cabin HMI fault.
+    verification_method: simulation
+    owner_discipline: Operations
+    asil: B
+    interfaces: [IF-018]
+    status: reviewed
+    fit_criterion: "First app update <= 2 s and subsequent updates >= 1 Hz for the MRM duration."
+
+  - id: MRMS-033
+    title: Hold standstill with the park brake
+    text: >-
+      The MRM-S shall engage the park brake within 2 s of standstill and hold the
+      vehicle for at least 10 minutes on a 10% grade.
+    parent: SYS-009
+    level: L2
+    rationale: >-
+      The minimal risk condition must persist without consuming propulsion or
+      brake thermal margin.
+    verification_method: vehicle
+    owner_discipline: Vehicle
+    asil: D
+    interfaces: [IF-003, IF-004]
+    status: reviewed
+    fit_criterion: "Park brake engaged <= 2 s after standstill and held for >= 600 s on a 10% grade."
+
+  - id: MRMS-034
+    title: Interlock door unlock with standstill
+    text: >-
+      The MRM-S shall inhibit door unlock unless the vehicle is below 0.5 km/h
+      and the stop location is confirmed safe.
+    parent: SYS-009
+    level: L2
+    rationale: >-
+      Unlocking while moving is a catastrophic but entirely preventable failure.
+    verification_method: bench
+    owner_discipline: Vehicle
+    asil: C
+    interfaces: [IF-004, IF-022, IF-016]
+    status: reviewed
+    fit_criterion: "0 unlocks above 0.5 km/h in 5,000 interlock trials."
+
+  - id: MRMS-035
+    title: Maintain hazard indication and cabin power
+    text: >-
+      The MRM-S shall keep hazard indication and cabin HMI powered for the full
+      duration of the minimal risk condition.
+    parent: SYS-009
+    level: L2
+    rationale: >-
+      Visibility to other road users and a live HMI are both part of the safe
+      stop, not conveniences.
+    verification_method: bench
+    owner_discipline: Vehicle
+    asil: B
+    interfaces: [IF-020, IF-016]
+    status: reviewed
+    fit_criterion: "Hazard state active continuously for >= 600 s with 0 dropouts in 20 bench runs."
+
+  - id: MRMS-036
+    title: Leave curbside egress clearance
+    text: >-
+      The MRM-S shall stop with at least 0.8 m of clearance on the curbside to
+      allow door opening and wheelchair egress.
+    parent: SYS-009
+    level: L2
+    rationale: >-
+      Accessible egress is a rider-safety requirement, not a comfort target.
+    verification_method: vehicle
+    owner_discipline: Vehicle
+    asil: C
+    interfaces: [IF-007, IF-008, IF-009]
+    status: reviewed
+    fit_criterion: "Curbside clearance >= 0.8 m in 100% of 150 closed-course stops."
+
+  - id: MRMS-037
+    title: Transmit the rescue handoff packet
+    text: >-
+      The MRM-S shall transmit a 12-field rescue handoff packet within 1 s of
+      reaching the minimal risk condition.
+    parent: SYS-010
+    level: L2
+    rationale: >-
+      The rescue crew needs a complete, machine-readable packet before it can
+      plan the approach.
+    verification_method: simulation
+    owner_discipline: Operations
+    asil: B
+    interfaces: [IF-015, IF-024]
+    status: reviewed
+    fit_criterion: "Handoff <= 1 s after MRC with 12 required fields present in 100% of 100 trials."
+
+  - id: MRMS-038
+    title: Report handoff position accurately
+    text: >-
+      The MRM-S shall report the final position in the handoff packet with at
+      most 2 m error at the 95th percentile.
+    parent: SYS-010
+    level: L2
+    rationale: >-
+      A rescue crew sent to the wrong side of a junction loses minutes that the
+      rider may not have.
+    verification_method: vehicle
+    owner_discipline: Autonomy
+    asil: B
+    interfaces: [IF-008, IF-015, IF-022]
+    status: reviewed
+    fit_criterion: "Position error <= 2 m at the 95th percentile over 100 MRM stops."
+
+  - id: MRMS-039
+    title: Keep the remote session alive until rescue
+    text: >-
+      The MRM-S shall keep the TeleGuidance session alive until Field Rescue
+      acknowledges the handoff.
+    parent: SYS-010
+    level: L2
+    rationale: >-
+      Losing the remote channel after standstill strands the rider even though
+      the vehicle is technically safe.
+    verification_method: hil
+    owner_discipline: Operations
+    asil: B
+    interfaces: [IF-013, IF-015, IF-024]
+    status: reviewed
+    fit_criterion: "Session alive >= 30 min with 0 unintended drops in 20 trials."
+
+  - id: MRMS-040
+    title: Record rescue acknowledgment and close the case
+    text: >-
+      The MRM-S shall record the rescue acknowledgment and close the incident
+      case within 5 s of arrival confirmation.
+    parent: SYS-010
+    level: L2
+    rationale: >-
+      An open case blocks the next dispatch and hides the true incident duration.
+    verification_method: analysis
+    owner_discipline: Operations
+    asil: A
+    interfaces: [IF-024, IF-014]
+    status: reviewed
+    fit_criterion: "Case closure recorded <= 5 s after acknowledgment in 100% of 100 cases."
+
+  - id: MRMS-041
+    title: Record every fault and mode transition
+    text: >-
+      The MRM-S shall record every fault latch, mode transition and MRM command
+      with a monotonic timestamp inside the evidence log.
+    parent: SYS-011
+    level: L2
+    rationale: >-
+      Event completeness is the foundation of both incident reconstruction and
+      homologation evidence.
+    verification_method: bench
+    owner_discipline: Safety
+    asil: B
+    interfaces: [IF-001, IF-010]
+    status: reviewed
+    fit_criterion: "100% of 10,000 events recorded with timestamp error <= 1 ms."
+
+  - id: MRMS-042
+    title: Protect evidence with a hash chain
+    text: >-
+      The MRM-S shall chain each evidence record to its predecessor with a
+      cryptographic hash so that deletion or alteration is detectable.
+    parent: SYS-011
+    level: L2
+    rationale: >-
+      Tamper evidence is what separates a log from an auditable record.
+    verification_method: bench
+    owner_discipline: Safety
+    asil: B
+    interfaces: [IF-019]
+    status: reviewed
+    fit_criterion: "Hash chain verifies for 100% of 1,000 records and detects 100% of 100 tamper injections."
+
+  - id: MRMS-043
+    title: Retain and export evidence
+    text: >-
+      The MRM-S shall retain evidence for at least 90 days and provide a full
+      export within 60 s.
+    parent: SYS-011
+    level: L2
+    rationale: >-
+      An evidence package that expires before the authority reviews it is not
+      evidence.
+    verification_method: analysis
+    owner_discipline: Safety
+    asil: B
+    interfaces: [IF-019]
+    status: draft
+    fit_criterion: "Retention >= 90 days with full export in <= 60 s."
+
+  - id: MRMS-044
+    title: Record rider and operator communications
+    text: >-
+      The MRM-S shall record rider audio or text and operator interventions for
+      every incident.
+    parent: SYS-011
+    level: L2
+    rationale: >-
+      The human side of the event is often the only explanation for a decision
+      the logs show as surprising.
+    verification_method: bench
+    owner_discipline: Safety
+    asil: B
+    interfaces: [IF-013, IF-016]
+    status: draft
+    fit_criterion: "Audio and text retained for 100% of 500 sessions with indexing <= 2 s."
+
+  - id: MRMS-045
+    title: Export requirement-to-evidence trace
+    text: >-
+      The MRM-S programme shall export the complete requirement-to-verification
+      trace for any release.
+    parent: SYS-012
+    level: L2
+    rationale: >-
+      The authority audits the trace, so it must be a generated artifact rather
+      than a spreadsheet maintained by hand.
+    verification_method: analysis
+    owner_discipline: Homologation
+    asil: B
+    interfaces: [IF-019]
+    status: draft
+    fit_criterion: "Export covers 100% of 48 L2 requirements in <= 10 min."
+
+  - id: MRMS-046
+    title: Package evidence with a signed manifest
+    text: >-
+      The MRM-S programme shall package each evidence bundle with a signed
+      manifest listing every artifact and its hash.
+    parent: SYS-012
+    level: L2
+    rationale: >-
+      A signature binds the evidence to the build that produced it and exposes
+      silent substitution.
+    verification_method: bench
+    owner_discipline: Homologation
+    asil: A
+    interfaces: [IF-019]
+    status: draft
+    fit_criterion: "Manifest signature verifies in 100% of 20 bundles and each bundle is <= 5 GB."
+
+  - id: MRMS-047
+    title: Generate reproducible campaign reports
+    text: >-
+      The MRM-S programme shall generate a campaign report for every verification
+      case that reproduces the pass criteria and environment.
+    parent: SYS-012
+    level: L2
+    rationale: >-
+      Reproducibility is the difference between an experiment and an anecdote.
+    verification_method: analysis
+    owner_discipline: Homologation
+    asil: A
+    interfaces: [IF-019]
+    status: draft
+    fit_criterion: "Report generation <= 5 min per campaign with 0 missing pass criteria across 38 cases."
+
+  - id: MRMS-048
+    title: Answer authority audit queries
+    text: >-
+      The MRM-S programme shall answer authority audit queries from the evidence
+      package without manual reconstruction.
+    parent: SYS-012
+    level: L2
+    rationale: >-
+      Audit latency is a schedule risk for the whole programme, not a back-office
+      concern.
+    verification_method: analysis
+    owner_discipline: Homologation
+    asil: B
+    interfaces: [IF-019, IF-014]
+    status: draft
+    fit_criterion: "Audit query response <= 4 h for 100% of 20 sample queries."

@@ -1,2 +1,42 @@
-# Stakeholder capabilities are authored in step 2.
-capabilities: []
+# Stakeholder capability statements. These are the roots of the
+# decomposition tree and are not themselves requirements.
+capabilities:
+  - id: CAP-001
+    stakeholder: Homologation Authority
+    text: >-
+      Continue to a minimal risk condition after any single-point failure of a
+      primary driving channel, without driver intervention.
+    acceptance: >-
+      With any one primary driving channel failed, the vehicle reaches standstill
+      in a safe location without human driving input. Accepted when every L2
+      requirement has a positive FMEA timing margin and the HIL fail-operational
+      campaign passes with 100% of injected faults reaching standstill.
+
+  - id: CAP-002
+    stakeholder: Fleet Operations
+    text: >-
+      Degraded operation is observable and remotely supervisable by Operations
+      within a bounded latency.
+    acceptance: >-
+      Operations knows about degraded-mode entry within 2 s, can see the planned
+      stop and vehicle state at 10 Hz or better, and can issue constrained
+      guidance while retaining the ability to escalate to rescue.
+
+  - id: CAP-003
+    stakeholder: Rider
+    text: >-
+      Rider safety, egress, and communication are preserved from fault onset
+      through rescue.
+    acceptance: >-
+      The rider is informed within 1 s, has a working two-way channel to
+      Operations, receives egress instructions before the doors unlock, and
+      leaves the vehicle with at least 0.8 m of curbside clearance.
+
+  - id: CAP-004
+    stakeholder: Homologation Authority
+    text: >-
+      Produce evidence sufficient for homologation of the fail-operational claim.
+    acceptance: >-
+      Every L2 requirement maps to at least one verification case, every case
+      names a filed evidence artifact, and the authority can audit the package
+      through a signed, reproducible export.
