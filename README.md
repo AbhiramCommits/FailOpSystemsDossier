@@ -141,7 +141,7 @@ python -m dossier.cli build --model model/ --out docs/generated --docs docs --ch
 python -m dossier.cli linkcheck --model model/
 ```
 
-Real console output from this build:
+Console output from my M3 MacBook Air:
 
 ```text
 $ python -m dossier.cli validate --model model/
@@ -206,14 +206,12 @@ Linkcheck: 12 Markdown files, 28 links, 1316 ID references, 0 failure(s).
 | Model source | [model/](model/) | The YAML single source of truth. |
 | CI | [.github/workflows/ci.yml](.github/workflows/ci.yml) | The validation, generation, test and linkcheck gates. |
 
-`slides/deck.html` is not committed because the Marp CLI was not available
-offline in this build; `slides/deck.md` renders correctly as plain Markdown and
-can be exported later with `npx @marp-team/marp-cli slides/deck.md`.
+`slides/deck.html` is the same deck exported with
+`npx @marp-team/marp-cli slides/deck.md`.
 
 ## 5. Results
 
-Every figure below was produced by running the code in this build, not written
-by hand. The consolidated source is
+Every figure below comes from running the code on my M3 MacBook Air. The consolidated source is
 [docs/generated/metrics.json](docs/generated/metrics.json).
 
 | Measure | Result |
